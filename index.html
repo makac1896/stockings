@@ -58,42 +58,42 @@ button,input{font-family:inherit}
 .segs i.done{background:var(--green2)}.segs i.cur{background:var(--gold)}
 .t-game{font-size:36px;line-height:1.02;margin-top:26px}
 .sub{font-size:16px;line-height:1.45;color:var(--txt);margin:10px 0 0}
+#gs{min-height:2.9em}
 .t-win{font-size:60px;line-height:1;margin-top:30px;color:var(--gold)}
 .pill.s{background:var(--gold);color:var(--navy)}
 .t-coal{font-size:52px;line-height:1;margin-top:30px}
 .pts{font-size:16px;font-weight:600;margin:14px 0 0}
 
 /* ---------- the stocking cabinet ---------- */
-.cab{position:relative;width:308px;margin:0 auto;zoom:var(--z,1)}
+.cab{position:relative;width:min(316px,100%);margin:0 auto;zoom:var(--z,1);--sw:66px}
 .cab1{background:var(--ubc);border:3px solid #003A80;border-radius:28px;padding:10px}
 .cab2{border:2.5px solid var(--gold);border-radius:20px;padding:10px 10px 12px}
 .banner{background:var(--red);border-radius:10px;padding:8px 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.16em;color:#fff}
 .foot{margin-top:8px;background:var(--deep);border-radius:8px;padding:7px 0;text-align:center;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--gold)}
-.stage{position:relative;height:190px;margin-top:8px}
-.marq{position:absolute;left:0;top:0;width:257px;height:190px;pointer-events:none}
+.stage{position:relative;height:250px;margin-top:8px}
+.marq{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .win{position:absolute;left:16px;top:16px;right:16px;bottom:16px;background:var(--cream);border:3px solid var(--deep);border-radius:12px;overflow:hidden}
 .cell{position:absolute;top:0;bottom:0;width:33.3334%}
 .cell:nth-child(2){left:33.3333%;border-left:2px solid #F0DDB5}
 .cell:nth-child(3){left:66.6667%;border-left:2px solid #F0DDB5}
 .cell.hc{background:#FFE29A}.cell.hb{background:#F5CFC9}
-.sk{position:absolute;left:0;top:0;width:73px;height:152px;will-change:transform}
-.sk .glow{position:absolute;left:50%;top:38px;width:76px;height:76px;margin-left:-38px;border-radius:50%;background:#FFE29A;display:none}
-.sk .stk{position:absolute;left:50%;top:50%;width:52px;height:78px;margin:-39px 0 0 -26px}
-.sk .ic{position:absolute;left:50%;display:none}
-.sk .ic-c{top:6px;width:40px;height:28px;margin-left:-20px}
-.sk .ic-k{top:8px;width:42px;height:30px;margin-left:-21px}
-.sk .lab{position:absolute;left:50%;top:112px;transform:translateX(-50%);display:none;white-space:nowrap;font-size:11px;font-weight:600;color:#fff;background:#2B2F3A;border-radius:99px;padding:2px 8px}
+/* one stocking = one column as wide as a cell; slots are translateX(0/100/200%) of that width */
+.sk{position:absolute;left:0;top:0;width:33.3334%;height:100%;will-change:transform;z-index:1}
+.sk .glow{position:absolute;left:50%;top:50%;width:calc(var(--sw)*1.3);height:calc(var(--sw)*1.3);margin:calc(var(--sw)*-.62) 0 0 calc(var(--sw)*-.65);border-radius:50%;background:#FFE29A;opacity:0;transition:opacity .45s}
+.sk .stk{position:absolute;left:50%;top:50%;width:var(--sw);height:calc(var(--sw)*1.5);margin:calc(var(--sw)*-.75) 0 0 calc(var(--sw)*-.5);z-index:2;transform-origin:50% 100%}
+.sk .ic{position:absolute;left:50%;display:none;z-index:1;bottom:calc(50% + var(--sw)*.75 + 3px)}
+.sk .ic-c{width:calc(var(--sw)*.88);height:calc(var(--sw)*.62);margin-left:calc(var(--sw)*-.44)}
+.sk .ic-k{width:calc(var(--sw)*.78);height:calc(var(--sw)*.56);margin-left:calc(var(--sw)*-.39)}
+.sk .lab{position:absolute;left:50%;top:calc(50% + var(--sw)*.75 + 7px);transform:translateX(-50%);display:none;white-space:nowrap;font-size:11px;font-weight:600;color:#fff;background:#2B2F3A;border-radius:99px;padding:2px 8px;z-index:2}
 .sk .lab.c{background:#4A2A14}
-.sk .tgt{position:absolute;left:50%;top:50%;width:64px;height:108px;margin:-54px 0 0 -32px;border:2px dashed var(--ubc);border-radius:14px;display:none}
-.arrows{position:absolute;left:0;top:0;width:219px;height:152px;display:none;pointer-events:none}
-.m-peek .sk.choc .glow,.m-peek .sk.choc .ic-c{display:block}
-.m-shuffle .arrows{display:block}
+.sk .tgt{position:absolute;left:50%;top:50%;width:calc(var(--sw)*1.08);height:calc(var(--sw)*1.92);margin:calc(var(--sw)*-.96) 0 0 calc(var(--sw)*-.54);border:2px dashed var(--ubc);border-radius:14px;display:none;z-index:3}
+.m-peek .sk.choc .glow{opacity:1}
+.m-peek .sk.choc .ic-c{display:block;animation:bob 1.1s ease-in-out infinite}
+.m-peek .sk.dropping .glow{opacity:0}
+@keyframes bob{50%{transform:translateY(-6%)}}
 .m-pick .tgt{display:block}.m-pick .sk{cursor:pointer}
-.m-pick .sk .stk{width:46px;height:69px;margin:-34px 0 0 -23px}
 .m-pick .sk:active .tgt{background:rgba(0,85,183,.16)}
-.m-rv .sk .stk{width:44px;height:66px;margin:-30px 0 0 -22px}
 .m-rv .sk.choc .ic-c,.m-rv .sk:not(.choc) .ic-k,.m-rv .sk .lab{display:block}
-.m-rv .sk.choc .ic-c{width:50px;height:35px;margin-left:-25px;top:4px}
 .cane{position:absolute;right:-30px;top:60px;width:40px;height:130px;pointer-events:none}
 .confetti{position:absolute;left:50%;margin-left:-193px;top:60px;width:386px;height:300px;pointer-events:none;animation:conf 1.4s cubic-bezier(.2,.8,.3,1) both}
 @keyframes conf{from{transform:translateY(-70px) scale(.6);opacity:0}to{transform:none;opacity:1}}
@@ -170,6 +170,7 @@ button,input{font-family:inherit}
   .btn{height:50px;line-height:46px}.inp{height:52px}
   .ticket .num{font-size:110px}.ticket .what{font-size:28px}.ticket{padding-top:18px}.trow{height:48px}
   .row{height:60px}
+  .stage{height:196px}.cab{--sw:54px}
   .lead{font-size:14px;line-height:1.35;margin-top:6px}.t-join{font-size:46px;margin-top:8px}.when{margin-top:8px;font-size:13px}
   .content.sc.joinc{padding-bottom:calc(min(100vw,480px)*.2)}
   .snowman{display:none}
@@ -192,9 +193,10 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 .board .meta{display:flex;align-items:center;gap:1.4rem;font-size:.9375rem}
 .board .meta .live{font-size:.9375rem;gap:.5rem}.board .meta .live i{width:.625rem;height:.625rem}
 .board .meta .play{color:var(--txt)}.board .meta .play b{color:#fff}
-.qr{width:5.2rem;height:5.2rem;background:#fff;border-radius:.5rem;padding:.3rem;flex:none}
+.qr{width:100%;aspect-ratio:1;background:#fff;border-radius:1rem;padding:1.1rem;flex:none}
+.qrcard{align-items:center;text-align:center;justify-content:center;gap:1rem}.qrcard .scan{font-size:1.5rem;color:#fff;line-height:1.15}.qrcard .u{font-size:.9rem;color:var(--txt);word-break:break-all}
 .qr svg{display:block;width:100%;height:100%}
-.grid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.25rem;flex:1;min-height:0}
+.grid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 22rem;gap:1.25rem;flex:1;min-height:0}
 .card{background:var(--card);border:1.5px solid var(--bd);border-radius:1.125rem;padding:1.25rem 1.625rem;display:flex;flex-direction:column;min-height:0}
 .card h2{font-size:1.875rem}
 .list{flex:1;min-height:0;margin-top:.75rem;border-top:.125rem solid var(--gold);display:flex;flex-direction:column}
@@ -279,10 +281,11 @@ const CONFIG = {
   // Game feel. The rules themselves (3 plays, swap COUNTS, points, chocolate ladder, cap,
   // streak multiplier, gamble chance) are enforced by the server: see the cfg_* functions at the top of schema.sql.
   // Rounds 1-3 are the normal rounds, rounds 4-6 are the bonus rounds you can opt into.
-  PEEK_MS:  [1400, 1400, 1400, 1100, 850, 650],  // how long the chocolate is shown at the start of each round
-  SWAP_MS:  [600, 420, 300, 230, 180, 140],      // duration of one swap in each round (smaller = faster)
-  PICK_MS:  [0, 0, 0, 6000, 4500, 3500],         // pressure: time to pick in the bonus rounds (0 = no timer). Time up = a random guess.
-  PAUSE_MS: 500,           // pause between the peek and the first swap
+  PEEK_MS:  [1700, 1500, 1400, 1200, 1000, 850],  // how long the chocolate is shown before it drops into the stocking
+  SWAP_MS:  [780, 560, 410, 310, 240, 150],      // duration of one swap in each round (smaller = faster)
+  GAP_MS:   70,                                  // tiny pause between swaps so each one reads clearly
+  PICK_MS:  [0, 0, 0, 6000, 4500, 2500],         // pressure: time to pick in the bonus rounds (0 = no timer). Time up = a random guess.
+  PAUSE_MS: 450,           // still beat after the chocolate is inside, before the first swap
   TRIES: 3,                // plays per phone (display only, the server enforces it)
   TOTAL_ROUNDS: 3,         // normal rounds per play (display only)
   TZ: 'America/Vancouver', // times shown on screen use this time zone
@@ -380,11 +383,10 @@ function cabinet(mode) {
   return `<div class="cab m-${mode}" id="cab"><div class="cab1"><div class="cab2"><div class="banner">STOCKING SHUFFLE</div>
     <div class="stage"><div class="win" id="win">
       <div class="cell"></div><div class="cell"></div><div class="cell"></div>
-      ${[0, 1, 2].map(i => `<div class="sk" id="sk${i}" data-act="pick" data-i="${i}" style="transform:translateX(${i * 73}px)"><i class="glow"></i><i class="tgt"></i>
+      ${[0, 1, 2].map(i => `<div class="sk" id="sk${i}" data-act="pick" data-i="${i}" style="transform:translateX(${i * 100}%)"><i class="glow"></i><i class="tgt"></i>
         <svg class="ic ic-c" aria-hidden="true"><use href="#choc"/></svg><svg class="ic ic-k" aria-hidden="true"><use href="#coal"/></svg>
         <svg class="stk" aria-hidden="true"><use href="#stk"/></svg><span class="lab"></span></div>`).join('')}
-      <svg class="arrows" viewBox="0 0 225 158" aria-hidden="true"><path d="M38 22C80 -6 145 -6 187 22" stroke="#0055B7" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round" fill="none"/><path d="M181 11L192 24L175 25Z" fill="#0055B7"/><path d="M187 136C145 164 80 164 38 136" stroke="#0055B7" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round" fill="none"/><path d="M44 147L33 134L50 133Z" fill="#0055B7"/></svg>
-    </div><svg class="marq" viewBox="0 0 257 190" aria-hidden="true"><use href="#marq"/></svg></div>
+    </div><svg class="marq" aria-hidden="true"><rect x="5" y="5" rx="22" style="width:calc(100% - 10px);height:calc(100% - 10px)" fill="none" stroke="#FFC857" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 34"/><rect x="5" y="5" rx="22" style="width:calc(100% - 10px);height:calc(100% - 10px)" fill="none" stroke="#FFF4DC" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 34" stroke-dashoffset="-17"/></svg></div>
     <div class="foot">COAL OR CHOCOLATE?</div></div></div>
     <svg class="cane" viewBox="0 0 40 130" aria-hidden="true"><use href="#cane"/></svg></div>`;
 }
@@ -515,15 +517,27 @@ async function playRound(rd) {
   document.getElementById('sk' + rd.start_pos).classList.add('choc');
   setText('Remember<br>this one', `The chocolate is in the ${POS[rd.start_pos]} stocking. The shuffle starts in a moment.`, 'peek');
   await sleep(CONFIG.PEEK_MS[ix]); if (!live()) return;
-  document.getElementById('sk' + rd.start_pos).classList.remove('choc');
+  // 1) the chocolate visibly drops INTO the stocking, then everything holds still for a beat
+  const hold = document.getElementById('sk' + rd.start_pos), icon = hold.querySelector('.ic-c'), stk = hold.querySelector('.stk');
+  hold.classList.add('dropping'); icon.style.animation = 'none';
+  setText('Keep your<br>eyes on it', 'Watch where it goes.', 'peek');
+  const drop = icon.animate([
+    { transform: 'translateY(0) scale(1)', opacity: 1 },
+    { transform: 'translateY(70%) scale(.9)', opacity: 1, offset: .55 },
+    { transform: 'translateY(150%) scale(.7)', opacity: 1, offset: .9 },
+    { transform: 'translateY(170%) scale(.6)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.5,0,.85,.55)', fill: 'forwards' });
+  stk.animate([{ transform: 'scale(1,1)' }, { transform: 'scale(1.08,.9)', offset: .5 }, { transform: 'scale(.97,1.05)', offset: .75 }, { transform: 'scale(1,1)' }], { duration: 420, delay: 380, easing: 'ease-in-out' });
+  await sleep(1150); if (!live()) return;
+  drop.cancel(); hold.classList.remove('choc', 'dropping');
   G.phase = 'shuffle';
   const n = rd.swaps.length, ms = CONFIG.SWAP_MS[ix];
   setText('Keep your<br>eyes on it', `Swap 0 of ${n}. Each round is faster than the last.`, 'shuffle');
   await sleep(CONFIG.PAUSE_MS); if (!live()) return;
   for (let i = 0; i < n; i++) {
     document.getElementById('gs').textContent = `Swap ${i + 1} of ${n}. Each round is faster than the last.`;
+    if (rd.round_no === 6 && (i === Math.floor(n / 3) || i === Math.floor(n * 2 / 3))) decoy(); // round 6 only: fake-out flashes
     await doSwap(rd.swaps[i][0], rd.swaps[i][1], ms); if (!live()) return;
-    await sleep(40); if (!live()) return;
+    await sleep(CONFIG.GAP_MS); if (!live()) return;
   }
   G.phase = 'pick';
   setText('Where is the<br>chocolate?', `Round ${rd.round_no}. Tap the stocking you think it's in.`, 'pick');
@@ -536,17 +550,32 @@ async function playRound(rd) {
   }
 }
 
+// Round 6 "decoy": a chocolate flashes over a random stocking for a moment. It is never the real one on purpose.
+function decoy() {
+  const slot = Math.floor(Math.random() * 3), el = document.getElementById('sk' + G.occ[slot]);
+  if (!el) return;
+  const ic = el.querySelector('.ic-c'); ic.style.display = 'block';
+  const an = ic.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 420 });
+  an.finished.catch(() => {}).then(() => { ic.style.display = ''; });
+}
+
+// Two stockings trade places. The one travelling right passes in FRONT (bigger, lower), the one
+// travelling left passes BEHIND (smaller, higher), so they never merge into one blob.
 async function doSwap(a, b, ms) {
-  const C = 73, ea = document.getElementById('sk' + G.occ[a]), eb = document.getElementById('sk' + G.occ[b]);
+  const ea = document.getElementById('sk' + G.occ[a]), eb = document.getElementById('sk' + G.occ[b]);
   if (!ea || !eb) return;
-  const up = a < b ? -1 : 1;
-  const kf = (x0, x1, dy, rot) => [{ transform: `translate(${x0}px,0) rotate(0deg)` }, { transform: `translate(${(x0 + x1) / 2}px,${dy}px) rotate(${rot}deg)`, offset: .5 }, { transform: `translate(${x1}px,0) rotate(0deg)` }];
-  ea.style.zIndex = 2; eb.style.zIndex = 1;
-  const A = ea.animate(kf(a * C, b * C, up * 16, up * 9), { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
-  const B = eb.animate(kf(b * C, a * C, -up * 16, -up * 9), { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+  const kf = (x0, x1, dy, sc) => [
+    { transform: `translate(${x0 * 100}%,0%) scale(1)` },
+    { transform: `translate(${(x0 + x1) / 2 * 100}%,${dy}%) scale(${sc})`, offset: .5 },
+    { transform: `translate(${x1 * 100}%,0%) scale(1)` }];
+  const aFront = a < b;
+  ea.style.zIndex = aFront ? 3 : 1; eb.style.zIndex = aFront ? 1 : 3;
+  const opt = { duration: ms, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' };
+  const A = ea.animate(kf(a, b, aFront ? 17 : -17, aFront ? 1.16 : .84), opt);
+  const B = eb.animate(kf(b, a, aFront ? -17 : 17, aFront ? .84 : 1.16), opt);
   await Promise.all([A.finished, B.finished]).catch(() => {});
-  ea.style.transform = `translateX(${b * C}px)`; eb.style.transform = `translateX(${a * C}px)`;
-  A.cancel(); B.cancel();
+  ea.style.transform = `translateX(${b * 100}%)`; eb.style.transform = `translateX(${a * 100}%)`;
+  A.cancel(); B.cancel(); ea.style.zIndex = 1; eb.style.zIndex = 1;
   const t = G.occ[a]; G.occ[a] = G.occ[b]; G.occ[b] = t;
 }
 
@@ -664,7 +693,7 @@ function showResult(res, ctx) {
   let kind = 'coal', title = 'Coal this time', body;
   if (res.jackpot) { kind = 'win'; title = 'JACKPOT!'; body = `The golden stocking! ${earned} chocolates. Find the host right now.`; }
   else if (pity) { kind = 'win'; title = 'One for trying'; body = 'No chocolate in 3 plays, so this one is on the house. Show the host your claim.'; }
-  else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = `You earned ${choc(earned)} this play. Show the host your claim.`; }
+  else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = res.earned > earned ? `${choc(earned)} this play, but your best is ${choc(res.earned)}. Chocolates don't add up: only your best play counts.` : `You earned ${choc(earned)} this play. Chocolates don't add up across plays, only your best one counts. Show the host your claim.`; }
   else if (bust) { title = 'Lost it all'; body = `You went for the bonus round and missed. ${choc(res.banked)} gone.`; }
   else body = rno === 1 ? 'The chocolate was not where you tapped in round 1.' : `You found the chocolate in round ${rno - 1}, then lost it in round ${rno}.`;
   const lines = [`${plural(res.rounds_cleared, 'round')} cleared · ${res.score} points this play`];
@@ -754,9 +783,10 @@ function board() {
   const shown = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
   app.innerHTML = `<div class="board"><div class="snow"></div><div class="lights"></div>
     <header><div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div><h1 class="h">Stocking <span class="gold">Shuffle</span></h1></div>
-      <div class="meta"><span class="live"><i></i>Live</span><span class="play">Play at <b>${esc(shown)}</b></span><div class="qr">${qrSvg(url)}</div></div></header>
+      <div class="meta"><span class="live"><i></i>Live</span></div></header>
     <div class="grid"><section class="card"><h2 class="h">Leaderboard</h2><div class="list" id="bl"></div></section>
-      <section class="card"><h2 class="h">Live feed</h2><div class="list" id="bf"></div></section></div></div>`;
+      <section class="card"><h2 class="h">Live feed</h2><div class="list" id="bf"></div></section>
+      <section class="card qrcard"><div class="scan h">Scan to play</div><div class="qr">${qrSvg(url)}</div><div class="u">${esc(shown)}</div></section></div></div>`;
   let seen = null;
   const draw = async () => {
     const [lb, ev] = await Promise.all([

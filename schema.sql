@@ -9,7 +9,7 @@
 --     Easy to get 1, very hard to get 9: the shape is heavily skewed, not a bell curve.
 --   * After clearing round 3, 4 or 5 the player chooses: CASH OUT what is banked, or go for the next
 --     round. A miss in a bonus round loses everything banked in that play (4 can become 0, or 8).
---   * Hard cap of 9 chocolates per player, and a floor of 1: a player who finishes all 3 plays with
+--   * Hard cap of 9 chocolates per player (a player's chocolates = their BEST single play, never a sum), and a floor of 1: a player who finishes all 3 plays with
 --     nothing gets 1 for taking part.
 --   * Points per correct pick = base points for the round x streak multiplier (points only, never
 --     chocolates). The streak counts consecutive correct picks across plays and resets on a miss.
@@ -26,7 +26,7 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------- game rules
-create or replace function cfg_swaps()        returns int[] language sql immutable as $$ select array[6, 10, 14, 18, 24, 30] $$;
+create or replace function cfg_swaps()        returns int[] language sql immutable as $$ select array[6, 10, 14, 18, 24, 45] $$;
 create or replace function cfg_base_points()  returns int[] language sql immutable as $$ select array[100, 200, 300, 500, 800, 1500] $$;
 -- chocolates banked after N rounds cleared in a play: index 1 = 0 rounds ... index 7 = 6 rounds
 create or replace function cfg_ladder()       returns int[] language sql immutable as $$ select array[0, 0, 1, 2, 4, 8, 9] $$;
@@ -176,13 +176,13 @@ create or replace function pity_of(_player uuid) returns int
 language sql stable set search_path = public, extensions as $$
   select case when (select count(*) from attempts where player_id = _player) >= cfg_max_attempts()
                and not exists (select 1 from attempts where player_id = _player and not finished)
-               and coalesce((select sum(chocolates) from attempts where player_id = _player), 0) = 0
+               and coalesce((select max(chocolates) from attempts where player_id = _player), 0) = 0
               then 1 else 0 end;
 $$;
 
 create or replace function earned_of(_player uuid) returns int
 language sql stable set search_path = public, extensions as $$
-  select coalesce((select sum(chocolates) from attempts where player_id = _player), 0)::int + pity_of(_player);
+  select coalesce((select max(chocolates) from attempts where player_id = _player), 0)::int + pity_of(_player);  -- best single play, NOT a running sum
 $$;
 
 create or replace function given_of(_player uuid) returns int
@@ -211,8 +211,8 @@ begin
   else
     raw := ladder_of(c);
   end if;
-  had := coalesce((select sum(chocolates) from attempts where player_id = a.player_id and id <> a.id), 0);
-  got := greatest(least(raw, cfg_player_cap() - had), 0);
+  had := coalesce((select max(chocolates) from attempts where player_id = a.player_id and id <> a.id), 0);  -- best earlier play
+  got := least(raw, cfg_player_cap());                                                       -- chocolates never add up across plays
   if _mode = 'cash' and c >= array_length(cfg_swaps(), 1)
      and (select jackpot_enabled from game_settings where id = 1) and random() < cfg_jackpot_chance() then
     jack := true; got := cfg_jackpot_prize();      -- the hidden 18: ignores the cap
@@ -223,7 +223,7 @@ begin
     insert into events(kind, name, amount) values ('jackpot', p.name, got);
   elsif bust then
     insert into events(kind, name, amount) values ('bust', p.name, ladder_of(c));
-  elsif got > 0 then
+  elsif got > had and got > 0 then
     insert into events(kind, name, amount) values ('win', p.name, got);
   elsif c >= 1 then
     insert into events(kind, name, rounds) values ('clear', p.name, c);
@@ -551,12 +551,12 @@ drop view if exists leaderboard;
 create view leaderboard as
   select p.id, p.name,
          coalesce(sum(a.score), 0)::int as score,
-         coalesce(sum(a.chocolates), 0)::int as chocolates,
+         coalesce(max(a.chocolates), 0)::int as chocolates,
          p.streak,
          p.created_at
   from players p left join attempts a on a.player_id = p.id
   group by p.id
-  order by coalesce(sum(a.score), 0) desc, coalesce(sum(a.chocolates), 0) desc, p.created_at asc;
+  order by coalesce(sum(a.score), 0) desc, coalesce(max(a.chocolates), 0) desc, p.created_at asc;
 
 -- ---------------------------------------------------------------- security
 -- Everything is locked down; the browser only gets SELECT on three read-only things

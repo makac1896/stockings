@@ -53,10 +53,11 @@ The anon key is meant to be public. Everything it can do is limited by the datab
 
 ## Rules (all in `schema.sql`, top of the file)
 
-- **3 plays per phone.** Each play is up to 6 rounds. A wrong pick ends the play. Rounds 1–3 are normal; rounds 4–6 are bonus rounds with a faster shuffle and a pick timer (time up = a random guess).
+- **3 plays per phone.** Each play is up to 6 rounds. A wrong pick ends the play. Rounds 1–3 are normal; rounds 4–6 are bonus rounds with a faster shuffle and a pick timer (time up = a random guess). **Round 6 is the funnel:** 45 swaps (50% more than before), the fastest speed, a 2.5 s pick timer, and decoy chocolate flashes over wrong stockings mid-shuffle.
 - **Chocolates banked by rounds cleared in a play:** 0–1 → 0, **2 → 1**, 3 → 2, 4 → 4, 5 → 8, 6 → 9.
 - After round 3, 4 and 5 the player chooses **cash out** or **double it** (go for the next round). A miss in a bonus round **loses everything banked in that play** (4 can become 0, or 8).
-- **Cap 9 per player. Floor 1:** a player who finishes all 3 plays with nothing gets 1 for taking part.
+- **Chocolates do not add up across plays.** A player is owed their single BEST play. A later play only matters if it beats the earlier one (the desk gives just the difference). Cap 9.
+- **Floor 1:** a player who finishes all 3 plays with nothing gets 1 for taking part.
 - **Points** (leaderboard only, never chocolates): base 100/200/300/500/800/1500 per round × a **streak multiplier** (×1, ×1.5, ×2 … up to ×4). The streak carries across plays and resets on a miss. The streak is animated on the player's phone and broadcast to the live feed.
 - **Points gamble:** once per play, at a random point after round 1 or 2, the player may double that play's points on the next round, or lose them.
 - **Jackpot (hidden):** a player who clears all 6 rounds has a 1 in 10,000 chance of **18** chocolates instead of 9. **Turn it off from the chocolate desk** ("Jackpot prize" switch) if candy runs low. When off, 9 is the most anyone can win.

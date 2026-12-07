@@ -102,14 +102,14 @@ async function play(token, plan, opts = {}) {
   ok('2 cleared then a miss still earns 1 chocolate', r.res.chocolates === 1 && r.res.finished, JSON.stringify(r.res));
   ok('a miss resets the streak', r.res.streak === 0);
   c = (await anon('get_claim', [tok('maka')])).data;
-  ok('owed is now 3', c.owed === 3, JSON.stringify(c));
+  ok('chocolates do NOT add up: 1 after a 2, best stays 2', c.owed === 2 && c.earned === 2, JSON.stringify(c));
 
   // ---------- play 3: clear 3, DOUBLE IT, bust in the bonus round -> 0 chocolates for this play ----------
   r = await play(tok('maka'), ['ok', 'ok', 'ok', 'miss'], { after3: 'double' });
   ok('bust in a bonus round loses the play\'s chocolates', r.res.chocolates === 0 && r.res.finished && r.res.rounds_cleared === 3, JSON.stringify(r.res));
   ok('bust broadcasts an event', (await owner("select count(*)::int n from events where kind='bust'"))[0].n === 1);
   c = (await anon('get_claim', [tok('maka')])).data;
-  ok('owed stays 3 (earned 3, nothing pity-added)', c.owed === 3 && c.earned === 3, JSON.stringify(c));
+  ok('owed stays 2 (best play counts, no pity)', c.owed === 2 && c.earned === 2, JSON.stringify(c));
   ok('fourth play refused', /no attempts left/.test((await anon('start_attempt', [tok('maka')])).error));
   ok('attempts_left is 0', (await anon('attempts_left', [tok('maka')])).data === 0);
 
@@ -118,10 +118,10 @@ async function play(token, plan, opts = {}) {
   r = await play(tok('whale'), ['ok', 'ok', 'ok', 'ok', 'ok'], { after3: 'double' });
   ok('clearing 5 rounds and cashing out banks 8 chocolates', r.res.chocolates === 8 && r.res.finished && r.res.rounds_cleared === 5, JSON.stringify(r.res));
   r = await play(tok('whale'), ['ok', 'ok', 'ok'], { after3: 'cash' });
-  ok('player cap of 9: a play worth 2 more only adds 1', r.res.chocolates === 1, JSON.stringify(r.res));
-  ok('player cap: earned stays at 9', (await anon('get_claim', [tok('whale')])).data.earned === 9);
+  ok('a weaker later play does not add: 2 this play, earned stays 8', r.res.chocolates === 2 && r.res.earned === 8, JSON.stringify(r.res));
+  ok('earned is still 8', (await anon('get_claim', [tok('whale')])).data.earned === 8);
   r = await play(tok('whale'), ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'], { after3: 'double' });
-  ok('clearing all 6 rounds banks 9 (jackpot almost never fires)', r.res.finished && r.res.rounds_cleared === 6 && r.res.chocolates === 0 && r.res.earned === 9, JSON.stringify(r.res));
+  ok('clearing all 6 rounds banks 9 (jackpot almost never fires)', r.res.finished && r.res.rounds_cleared === 6 && r.res.chocolates === 9 && r.res.earned === 9, JSON.stringify(r.res));
 
   // ---------- jackpot and its killswitch ----------
   const jp = async (chance, enabled) => {
@@ -229,15 +229,15 @@ async function play(token, plan, opts = {}) {
     const x = await anon(fn, a); ok(`${n}: bad password returns an error, not data`, /bad password/.test(x.error || '') && x.data === undefined, JSON.stringify(x));
   }
   const list = (await anon('host_list_owed', ['santa-secret'])).data;
-  ok('right password lists the winners', list.some(x => x.name === 'Maka' && x.owed === 3) && list.some(x => x.name === 'Whale' && x.owed === 9));
+  ok('right password lists the winners', list.some(x => x.name === 'Maka' && x.owed === 2) && list.some(x => x.name === 'Whale' && x.owed === 9));
   ok('winners with nothing owed are not listed', !list.some(x => x.name === 'Other2'));
-  ok('give more than owed refused', /already claimed/.test((await anon('host_give', ['santa-secret', code, 4])).error));
-  ok('give 3 ok, owed 0', (await anon('host_give', ['santa-secret', code, 3])).data.owed === 0);
+  ok('give more than owed refused', /already claimed/.test((await anon('host_give', ['santa-secret', code, 3])).error));
+  ok('give 2 ok, owed 0', (await anon('host_give', ['santa-secret', code, 2])).data.owed === 0);
   ok('second give refused', /already claimed/.test((await anon('host_give', ['santa-secret', code, 1])).error));
   ok('gone from the owed list', !(await anon('host_list_owed', ['santa-secret'])).data.some(x => x.name === 'Maka'));
   for (const q of [code, 'SS-' + code, String(+code)]) {
     const l = (await anon('host_lookup', ['santa-secret', q])).data;
-    ok(`lookup by code "${q}" finds the player, shows owed 0 / given 3 and the give time`, l.length === 1 && l[0].owed === 0 && l[0].given === 3 && l[0].gives[0].at, JSON.stringify(l));
+    ok(`lookup by code "${q}" finds the player, shows owed 0 / given 2 and the give time`, l.length === 1 && l[0].owed === 0 && l[0].given === 2 && l[0].gives[0].at, JSON.stringify(l));
   }
   ok('lookup by name', (await anon('host_lookup', ['santa-secret', 'mak'])).data[0].name === 'Maka');
   const giveByShortCode = await anon('host_give', ['santa-secret', 'SS-' + code, 1]);
@@ -246,7 +246,7 @@ async function play(token, plan, opts = {}) {
   // ---------- CSV export ----------
   ok('host_export with a bad password returns an error, not data', /bad password/.test((await anon('host_export', ['nope'])).error || ''));
   const ex = (await anon('host_export', ['santa-secret'])).data;
-  ok('host_export returns every player with student number, points and chocolates', ex.length >= 8 && ex.every(x => /^\d{8}$/.test(x.student_number)) && ex.some(x => x.name === 'Maka' && x.chocolates_earned === 3 && x.chocolates_given === 3 && x.plays === 3), JSON.stringify(ex.slice(0, 2)));
+  ok('host_export returns every player with student number, points and chocolates', ex.length >= 8 && ex.every(x => /^\d{8}$/.test(x.student_number)) && ex.some(x => x.name === 'Maka' && x.chocolates_earned === 2 && x.chocolates_given === 2 && x.plays === 3), JSON.stringify(ex.slice(0, 2)));
   ok('export student numbers are unique', new Set(ex.map(x => x.student_number)).size === ex.length);
 
   // ---------- lockdown ----------

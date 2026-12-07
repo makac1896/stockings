@@ -17,7 +17,7 @@ function play() {                                       // returns chocolates ba
 const hist = {}; let total = 0;
 for (let i = 0; i < N; i++) {
   let sum = 0;
-  for (let k = 0; k < PLAYS; k++) { const g = play(); sum = g === 18 ? 18 : Math.min(CAP, sum + g); if (sum === 18) break; }
+  for (let k = 0; k < PLAYS; k++) { const g = play(); sum = g === 18 ? 18 : Math.max(sum, Math.min(CAP, g)); if (sum === 18) break; }
   if (sum === 0) sum = 1;                                // participation chocolate
   hist[sum] = (hist[sum] || 0) + 1; total += sum;
 }
