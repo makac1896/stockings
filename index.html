@@ -44,6 +44,18 @@ button,input{font-family:inherit}
 .btn.red{background:var(--red);color:#fff}
 .btn.gold{background:var(--gold);color:var(--navy)}
 .btn.out{background:transparent;color:#fff;border-color:#fff}
+.hearts{display:inline-flex;gap:5px;vertical-align:middle}
+.hearts i{display:block;width:20px;height:18px}.hearts svg{display:block;width:100%;height:100%}
+.hearts .on svg{fill:#FF4D5E;filter:drop-shadow(0 0 4px rgba(255,77,94,.6))}
+.hearts .off svg{fill:none;stroke:#5C6E8F;stroke-width:1.6}
+.hearts .lost svg{animation:hbreak .9s ease-out both}
+@keyframes hbreak{0%{fill:#FF4D5E;transform:scale(1.35)}30%{transform:scale(1.5) rotate(-12deg)}60%{fill:#FF4D5E;transform:scale(.8) rotate(8deg);opacity:1}100%{fill:none;stroke:#5C6E8F;stroke-width:1.6;transform:scale(1);opacity:1}}
+.topbar .hr{display:inline-flex;align-items:center;gap:10px}.topbar .hr em{font-style:normal}
+.btn.dbl{height:66px;line-height:62px;font-size:20px;font-weight:800;background:linear-gradient(180deg,#FFD978,var(--gold));color:var(--navy);border-color:#FFF4DC;box-shadow:0 0 0 0 rgba(255,200,87,.7),0 6px 22px rgba(255,200,87,.45);animation:dblpulse 1.3s ease-in-out infinite}
+.btn.dbl .spk{display:inline-block;margin:0 8px;animation:dblwig .9s ease-in-out infinite}
+@keyframes dblpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,87,.65),0 6px 22px rgba(255,200,87,.4)}50%{transform:scale(1.035);box-shadow:0 0 0 12px rgba(255,200,87,0),0 8px 28px rgba(255,200,87,.75)}}
+@keyframes dblwig{50%{transform:translateY(-3px) rotate(-8deg)}}
+.btn.keep{height:36px;line-height:32px;margin-top:14px;font-size:13px;font-weight:500;background:transparent;color:var(--txt);border:1px solid var(--bd);opacity:.7}
 .btn.dim{background:transparent;color:var(--txt);border-color:var(--bd);cursor:default}
 .lnk{background:none;border:0;padding:0;color:#fff;font-size:15px;text-decoration:underline;cursor:pointer}
 .linkrow{text-align:center;font-size:15px;margin-top:14px;color:var(--sky)}
@@ -57,6 +69,9 @@ button,input{font-family:inherit}
 .segs i{flex:1;height:6px;border-radius:3px;background:var(--bd)}
 .segs i.done{background:var(--green2)}.segs i.cur{background:var(--gold)}
 .t-game{font-size:36px;line-height:1.02;margin-top:26px}
+.say{position:relative;background:#fff;color:var(--navy);border-radius:20px;padding:12px 18px;font-size:18px;font-weight:600;line-height:1.3;margin:18px auto 6px;max-width:300px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:sayin .35s cubic-bezier(.2,1.4,.4,1) both}
+.say::before{content:"";position:absolute;left:50%;top:-9px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}
+@keyframes sayin{from{opacity:0;transform:translateY(8px) scale(.94)}}
 .sub{font-size:16px;line-height:1.45;color:var(--txt);margin:10px 0 0}
 #gs{min-height:2.9em}
 .t-win{font-size:60px;line-height:1;margin-top:30px;color:var(--gold)}
@@ -436,7 +451,7 @@ function showJoin(err) {
     <div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div>
       <h1 class="h t-join">Stocking<br><span class="gold">Shuffle</span></h1>
       <div class="when">Mon, Dec 7 · 8:30 PM · Cedar, 18th Floor</div>
-      <p class="lead">Follow the chocolate through the shuffle. Find it two or three times in a row and it's yours.</p></div>
+      <p class="lead">Follow the chocolate. Spot it 2 times and it's yours.</p></div>
     <div class="mid">
       <label class="lbl" for="nm">Your name</label>
       <input class="inp" id="nm" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" placeholder="First name is fine" value="${esc(me ? me.name : '')}" ${me ? 'readonly' : ''} data-enter="start">
@@ -496,7 +511,7 @@ function gameScreen(rd, phase) {
   const bonus = rd.round_no > G.total, nSeg = bonus ? G.total + 3 : G.total, cur = rd.round_no - 1;
   const label = bonus ? `Bonus round ${rd.round_no - G.total} of 3` : `Round ${rd.round_no} of ${G.total}`;
   render(shell(`
-    <div><div class="topbar"><span>Play ${G.attemptNo} of ${CONFIG.TRIES} · ${label}</span><b id="stxt">Score ${G.score}</b></div>
+    <div><div class="topbar"><span class="hr">${hearts(CONFIG.TRIES - G.attemptNo + 1)}<em>${label}</em></span><b id="stxt">Score ${G.score}</b></div>
       <div class="segs">${Array.from({ length: nSeg }, (_, i) => `<i class="${i < cur ? 'done' : i === cur ? 'cur' : ''}${i >= G.total ? ' bon' : ''}"></i>`).join('')}</div>
       <div class="grow"><h2 class="h t-game" id="gt"></h2><div class="chips" id="chips">${chipsHtml()}</div></div><p class="sub" id="gs"></p><div class="tmr" id="tmr"><i></i></div></div>
     <div class="mid">${cabinet(phase)}</div><div></div>`, { scene: true }));
@@ -515,12 +530,12 @@ async function playRound(rd) {
   const ix = Math.min(rd.round_no, CONFIG.SWAP_MS.length) - 1;
   gameScreen(rd, 'peek');
   document.getElementById('sk' + rd.start_pos).classList.add('choc');
-  setText('Remember<br>this one', `The chocolate is in the ${POS[rd.start_pos]} stocking. The shuffle starts in a moment.`, 'peek');
+  setText('Remember<br>this one', '', 'peek');
   await sleep(CONFIG.PEEK_MS[ix]); if (!live()) return;
   // 1) the chocolate visibly drops INTO the stocking, then everything holds still for a beat
   const hold = document.getElementById('sk' + rd.start_pos), icon = hold.querySelector('.ic-c'), stk = hold.querySelector('.stk');
   hold.classList.add('dropping'); icon.style.animation = 'none';
-  setText('Keep your<br>eyes on it', 'Watch where it goes.', 'peek');
+  setText('Keep your<br>eyes on it', '', 'peek');
   const drop = icon.animate([
     { transform: 'translateY(0) scale(1)', opacity: 1 },
     { transform: 'translateY(70%) scale(.9)', opacity: 1, offset: .55 },
@@ -531,16 +546,15 @@ async function playRound(rd) {
   drop.cancel(); hold.classList.remove('choc', 'dropping');
   G.phase = 'shuffle';
   const n = rd.swaps.length, ms = CONFIG.SWAP_MS[ix];
-  setText('Keep your<br>eyes on it', `Swap 0 of ${n}. Each round is faster than the last.`, 'shuffle');
+  setText('Keep your<br>eyes on it', '', 'shuffle');
   await sleep(CONFIG.PAUSE_MS); if (!live()) return;
   for (let i = 0; i < n; i++) {
-    document.getElementById('gs').textContent = `Swap ${i + 1} of ${n}. Each round is faster than the last.`;
     if (rd.round_no === 6 && (i === Math.floor(n / 3) || i === Math.floor(n * 2 / 3))) decoy(); // round 6 only: fake-out flashes
     await doSwap(rd.swaps[i][0], rd.swaps[i][1], ms); if (!live()) return;
     await sleep(CONFIG.GAP_MS); if (!live()) return;
   }
   G.phase = 'pick';
-  setText('Where is the<br>chocolate?', `Round ${rd.round_no}. Tap the stocking you think it's in.`, 'pick');
+  setText('Where is the<br>chocolate?', '', 'pick');
   const pickMs = CONFIG.PICK_MS[ix] || 0;
   if (pickMs) {                                    // pressure timer in the bonus rounds
     const bar = document.querySelector('#tmr i'); bar.parentNode.classList.add('on');
@@ -580,14 +594,16 @@ async function doSwap(a, b, ms) {
 }
 
 // shows chocolate / coal labels under the three stockings (used between rounds and on result screens)
-function revealCab(finalPos, picked, correct) {
+function revealCab(finalPos, picked, correct, occ) {
+  occ = occ || (G && G.occ) || [0, 1, 2];
+  // finalPos / picked are SLOTS (where a stocking ended up). Stocking elements are identities, so go through G.occ.
   const cells = app.querySelectorAll('.cell');
-  [0, 1, 2].forEach(i => {
-    const sk = document.getElementById('sk' + i), lab = sk.querySelector('.lab');
+  [0, 1, 2].forEach(slot => {
+    const sk = document.getElementById('sk' + occ[slot]), lab = sk.querySelector('.lab');
     sk.style.pointerEvents = 'none'; sk.classList.remove('choc'); lab.classList.remove('c');
-    cells[i].classList.remove('hc', 'hb');
-    if (i === finalPos) { sk.classList.add('choc'); lab.textContent = 'Chocolate'; lab.classList.add('c'); cells[i].classList.add('hc'); }
-    else if (!correct && i === picked) { lab.textContent = 'Your pick'; cells[i].classList.add('hb'); }
+    cells[slot].classList.remove('hc', 'hb');
+    if (slot === finalPos) { sk.classList.add('choc'); lab.textContent = 'Chocolate'; lab.classList.add('c'); cells[slot].classList.add('hc'); }
+    else if (!correct && slot === picked) { lab.textContent = 'Your pick'; cells[slot].classList.add('hb'); }
     else lab.textContent = 'Coal';
   });
 }
@@ -606,7 +622,7 @@ ACT.pick = async el => {
   }
   if (!G || G.run !== run) return;
   G.score = res.score; G.streak = res.streak; S.left = res.attempts_left; G.phase = 'done';
-  G.last = { final_pos: res.final_pos, picked: res.picked, correct: res.correct, rno };
+  G.last = { final_pos: res.final_pos, picked: res.picked, correct: res.correct, rno, occ: G.occ.slice() };
   if (!res.correct) { showResult(res); return; }
   await celebrate(res, run);
   if (!G || G.run !== run) return;
@@ -637,28 +653,34 @@ async function celebrate(res, run) {
 /* ---- the two decisions: points gamble (random, once per play) and chocolate cash-out ---- */
 function choiceScreen(o) {
   render(shell(`
-    <div><div class="eyebrow">${esc(S.me.name.toUpperCase())} · PLAY ${G.attemptNo} OF ${CONFIG.TRIES}</div></div>
+    <div><div class="eyebrow">${esc(S.me.name.toUpperCase())} ${hearts(CONFIG.TRIES - G.attemptNo + 1)}</div></div>
     <div class="mid"><h2 class="h t-win" style="font-size:44px;margin-top:0">${o.title}</h2>
-      <p class="sub" style="font-size:17px">${o.lead}</p>
+      
       <div class="offer"><div><div class="ol">${o.k1}</div><div class="on h">${o.n1}</div></div><div class="oa">→</div><div><div class="ol">${o.k2}</div><div class="on h g">${o.n2}</div></div></div>
-      <p class="sub" style="font-size:15px">${o.note}</p></div>
-    <div><button class="btn gold" data-act="${o.a1}">${o.l1}</button><button class="btn red gap10" data-act="${o.a2}">${o.l2}</button></div>`));
+      <div class="say">${o.say}</div></div>
+    <div><button class="btn dbl" data-act="${o.a2}"><span class="spk">🔥</span>${o.l2}<span class="spk">🔥</span></button><button class="btn keep" data-act="${o.a1}">${o.l1}</button></div>`));
+}
+// lives: one heart per play. `left` hearts are full; with lostNow the heart just spent breaks.
+const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15.5 1.5 12 1.5 7.3A5.3 5.3 0 0 1 12 5a5.3 5.3 0 0 1 10.5 2.3C22.5 12 19 15.5 12 21z"/></svg>';
+function hearts(left, lostNow) {
+  return `<span class="hearts" aria-label="${left} of ${CONFIG.TRIES} plays left">${Array.from({ length: CONFIG.TRIES }, (_, i) =>
+    `<i class="${i < left ? 'on' : 'off'}${lostNow && i === left ? ' lost' : ''}">${HEART}</i>`).join('')}</span>`;
 }
 function offerGamble(res) {
   G.phase = 'gamble'; G.offer = res.gamble;
   choiceScreen({
-    title: 'Double your points?', lead: 'Your next round is double or nothing.',
+    title: 'Double your points?',
     k1: 'POINTS THIS PLAY', n1: res.gamble.points, k2: 'IF YOU FIND IT', n2: res.gamble.double_to,
-    note: 'Miss it and this play\'s points are lost. Chocolates are not affected either way.',
+    say: 'Miss and they\'re gone. You in?',
     a1: 'gkeep', l1: `Keep my ${res.gamble.points} points`, a2: 'gdouble', l2: `Double it · risk ${res.gamble.points}`
   });
 }
 function offerCashOut(res) {
   G.phase = 'cashout'; G.offer = res;
   choiceScreen({
-    title: 'Cash out or double it?', lead: 'The next round is a bonus round: much faster.',
+    title: 'Cash out or double?',
     k1: 'YOU HAVE', n1: res.banked, k2: 'IF YOU FIND IT', n2: res.next_value,
-    note: res.next_value >= 9 ? `Last step. 9 is the most anyone can win. Miss it and you lose all ${choc(res.banked)} from this play.` : `Miss it and you lose all ${choc(res.banked)} from this play. Most people cash out here.`,
+    say: `Miss and you lose all ${choc(res.banked)}. Feeling lucky?`,
     a1: 'cash', l1: `Cash out · ${choc(res.banked)}`, a2: 'double', l2: `Double it · risk ${res.banked}`
   });
 }
@@ -691,21 +713,21 @@ function showResult(res, ctx) {
   const last = ctx.last, rno = last.rno, left = res.attempts_left;
   const earned = res.chocolates, pity = res.pity === 1, bust = !last.correct && res.rounds_cleared >= CONFIG.TOTAL_ROUNDS;
   let kind = 'coal', title = 'Coal this time', body;
-  if (res.jackpot) { kind = 'win'; title = 'JACKPOT!'; body = `The golden stocking! ${earned} chocolates. Find the host right now.`; }
-  else if (pity) { kind = 'win'; title = 'One for trying'; body = 'No chocolate in 3 plays, so this one is on the house. Show the host your claim.'; }
-  else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = res.earned > earned ? `${choc(earned)} this play, but your best is ${choc(res.earned)}. Chocolates don't add up: only your best play counts.` : `You earned ${choc(earned)} this play. Chocolates don't add up across plays, only your best one counts. Show the host your claim.`; }
-  else if (bust) { title = 'Lost it all'; body = `You went for the bonus round and missed. ${choc(res.banked)} gone.`; }
-  else body = rno === 1 ? 'The chocolate was not where you tapped in round 1.' : `You found the chocolate in round ${rno - 1}, then lost it in round ${rno}.`;
-  const lines = [`${plural(res.rounds_cleared, 'round')} cleared · ${res.score} points this play`];
-  if (res.gamble_result === 'lost') lines.push(`Double or nothing missed: ${res.gamble_points} points lost`);
-  if (res.streak >= 1 && left > 0) lines.push(`Streak ${res.streak} · your next play starts at ${fmtMult(multOf(res.streak + 1))}`);
+  if (res.jackpot) { kind = 'win'; title = 'JACKPOT!'; body = `${earned} chocolates! Find the host NOW.`; }
+  else if (pity) { kind = 'win'; title = 'One for trying'; body = 'Zero in 3 plays? Have one on us.'; }
+  else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = res.earned > earned ? `Nice! But your best is ${choc(res.earned)}, and only your best counts.` : `You earned ${choc(earned)}. Only your best play counts.`; }
+  else if (bust) { title = 'Lost it all'; body = `Ouch. ${choc(res.banked)} gone.`; }
+  else body = '';
+  const lines = [`${res.score} points · ${plural(res.rounds_cleared, 'round')}`];
+  if (res.gamble_result === 'lost') lines.push(`Double missed · −${res.gamble_points} points`);
+  if (res.streak >= 2 && left > 0) lines.push(`🔥 ${res.streak} streak · next play ${fmtMult(multOf(res.streak + 1))}`);
   const again = left < 1 ? '' : kind === 'win' ? `<button class="btn out gap10" data-act="again">Play again · ${triesTxt(left)} left</button>` : `<button class="btn red" data-act="again">Try again · ${triesTxt(left)} left</button>`;
   render(shell(`
-    <div><div class="eyebrow">${esc(ctx.name.toUpperCase())} · PLAY ${ctx.attemptNo} OF ${CONFIG.TRIES}</div></div>
-    <div class="mid">${cabinet('rv')}<h2 class="h ${kind === 'win' ? 't-win' : 't-coal'}${title.length > 14 ? ' long' : ''}">${title}</h2><p class="sub" style="font-size:17px">${body}</p>${lines.map(l => `<p class="pts">${l}</p>`).join('')}</div>
+    <div><div class="eyebrow">${esc(ctx.name.toUpperCase())} ${hearts(left, true)}</div></div>
+    <div class="mid">${cabinet('rv')}<h2 class="h ${kind === 'win' ? 't-win' : 't-coal'}${title.length > 14 ? ' long' : ''}">${title}</h2>${body ? `<div class="say">${body}</div>` : ''}${lines.map(l => `<p class="pts">${l}</p>`).join('')}</div>
     <div>${res.earned > 0 ? `<button class="btn ${kind === 'win' ? 'gold' : 'out'}" data-act="claim">Show my claim</button>` : ''}${again}<div class="linkrow"><button class="lnk" data-act="lb">See leaderboard</button></div></div>`));
   if (kind === 'win') app.querySelector('.phone').insertAdjacentHTML('afterbegin', '<svg class="confetti" viewBox="0 0 386 300" aria-hidden="true"><use href="#confetti"/></svg>');
-  revealCab(last.final_pos, last.picked, last.correct);
+  revealCab(last.final_pos, last.picked, last.correct, last.occ);
   fit();
 }
 ACT.again = async () => {
@@ -758,7 +780,7 @@ ACT.claim = async () => {
         <div class="trow"><span>Name</span><span>${esc(c.name)}</span></div>
         <div class="trow"><span>Claim code</span><span class="h code">${esc(c.claim_code)}</span></div>
         <div class="trow"><span>Won</span><span>${c.latest_win_at ? dFull(c.latest_win_at) : '–'}</span></div><div style="height:6px"></div></div>
-        <p class="sub" style="font-size:16px;margin-top:20px">Screenshot this screen and show it to the host. Each claim code works once.</p></div>
+        <div class="say" style="margin-top:20px">Show the host this screen. One use only.</div></div>
       <div><button class="btn out" data-act="back">Back</button></div>`);
     if (app.dataset.claim !== html) { app.dataset.claim = html; render(html); }
   };

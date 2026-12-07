@@ -39,11 +39,11 @@ async function playPlay(page, name, plan, opts = {}) {
     if (which === 'result') { await sleep(250); return; }
     if (which === 'gamble') {
       if (opts.tag && !seen.g) { seen.g = 1; await shot(page, `${opts.tag}-gamble`); await layoutOk(page, `${opts.tag} gamble offer`); }
-      await page.click(opts.gamble === 'accept' ? '[data-act=gdouble]' : '[data-act=gkeep]'); await page.waitForSelector('[data-act=gkeep]', { state: 'detached' }); continue;
+      await page.click(opts.gamble === 'accept' ? '[data-act=gdouble]' : '[data-act=gkeep]', { force: true }); await page.waitForSelector('[data-act=gkeep]', { state: 'detached' }); continue;
     }
     if (which === 'cash') {
       if (opts.tag && !seen.c) { seen.c = 1; await shot(page, `${opts.tag}-cashout`); await layoutOk(page, `${opts.tag} cash-out offer`); }
-      await page.click(opts.cash === 'double' ? '[data-act=double]' : '[data-act=cash]'); await page.waitForSelector('[data-act=cash]', { state: 'detached' }); continue;
+      await page.click(opts.cash === 'double' ? '[data-act=double]' : '[data-act=cash]', { force: true }); await page.waitForSelector('[data-act=cash]', { state: 'detached' }); continue;
     }
     // pick screen. Wait for the pick phase text to be fully there, then answer
     await sleep(120);
@@ -103,9 +103,9 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   // play 1: three correct, cash out
   await playPlay(p, 'Maka', ['ok', 'ok', 'ok'], { cash: 'cash', tag: 'p390-play1' });
   await p.waitForSelector(resultSel); await sleep(1500);
-  check('play 1: "Chocolate!" with 2 chocolates', (await p.textContent('.t-win')) === 'Chocolate!' && /earned 2 chocolates/.test(await p.textContent('.sub')), await p.textContent('.mid'));
-  check('play 1: score line shows streak points 1000', /3 rounds cleared · 1000 points/.test(await p.textContent('.mid')), await p.textContent('.mid'));
-  check('play 1: streak shown for the next play (x2.5)', /Streak 3 · your next play starts at ×2\.5/.test(await p.textContent('.mid')), await p.textContent('.mid'));
+  check('play 1: "Chocolate!" with 2 chocolates', (await p.textContent('.t-win')) === 'Chocolate!' && /earned 2 chocolates/.test(await p.textContent('.say')), await p.textContent('.mid'));
+  check('play 1: score line shows streak points 1000', /1000 points · 3 rounds/.test(await p.textContent('.mid')), await p.textContent('.mid'));
+  check('play 1: streak shown for the next play (x2.5)', /3 streak · next play ×2\.5/.test(await p.textContent('.mid')), await p.textContent('.mid'));
   check('play 1: "Play again" says 2 tries left', /Play again · 2 tries left/.test(await p.textContent('[data-act=again]')));
   await shot(p, 'p390-5-win'); await layoutOk(p, 'win 390x844');
   check('play 1: 2 chocolates owed on the server', psql("select (select coalesce(sum(chocolates),0) from attempts)") === '2');
@@ -149,14 +149,14 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   check('play 2: bust screen "Lost it all"', (await p.textContent('.t-coal')) === 'Lost it all', await p.textContent('.mid'));
   const a2 = psql("select score || '/' || chocolates || '/' || gamble_state || '/' || rounds_cleared from attempts a join players p on p.id=a.player_id where p.name='Maka' order by a.created_at desc limit 1");
   check('play 2: server recorded the gamble win and 0 chocolates (' + a2 + ')', /\/0\/won\/3$/.test(a2), a2);
-  check('play 2: points on screen match the server', (await p.textContent('.mid')).includes(a2.split('/')[0] + ' points this play'), await p.textContent('.mid'));
+  check('play 2: points on screen match the server', (await p.textContent('.mid')).includes(a2.split('/')[0] + ' points ·'), await p.textContent('.mid'));
   await shot(p, 'p390-6-bust'); await layoutOk(p, 'bust 390x844');
   // play 3: miss at once -> coal
   setGamble(0);
   await again(p);
   await playPlay(p, 'Maka', ['miss']);
   await p.waitForSelector(resultSel); await sleep(300);
-  check('play 3: coal screen, 0 rounds cleared', (await p.textContent('.t-coal')) === 'Coal this time' && /0 rounds cleared · 0 points/.test(await p.textContent('.mid')), await p.textContent('.mid'));
+  check('play 3: coal screen, 0 rounds cleared', (await p.textContent('.t-coal')) === 'Coal this time' && /0 points · 0 rounds/.test(await p.textContent('.mid')), await p.textContent('.mid'));
   check('play 3: no more tries, no play-again button', await p.locator('[data-act=again]').count() === 0);
   await shot(p, 'p390-6b-coal'); await layoutOk(p, 'coal 390x844');
   const fourth = await p.evaluate(async () => { try { await rpc('start_attempt', { _device_token: LS.get('ss_token') }); return 'allowed'; } catch (e) { return e.message; } });
@@ -174,7 +174,7 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   await q.fill('#nm', 'Lia'); await q.fill('#sn', '20000002'); await q.press('#sn', 'Enter');
   await playPlay(q, 'Lia', ['ok', 'ok'], { gamble: 'decline', cash: 'cash', tag: 'p375-a' });   // clears 2 then misses round 3
   await q.waitForSelector(resultSel); await sleep(1500);
-  check('2 rounds cleared then a miss still earns 1 chocolate', /earned 1 chocolate/.test(await q.textContent('.sub')) && (await q.textContent('.t-win')) === 'Chocolate!', await q.textContent('.mid'));
+  check('2 rounds cleared then a miss still earns 1 chocolate', /earned 1 chocolate/.test(await q.textContent('.say')) && (await q.textContent('.t-win')) === 'Chocolate!', await q.textContent('.mid'));
   await shot(q, 'p375-5-win'); await layoutOk(q, 'win 375x667');
   check('clear-2-then-miss: feed event type is win with 1 chocolate', psql("select count(*) from events where kind='win' and name='Lia' and amount=1") === '1');
   await again(q);
