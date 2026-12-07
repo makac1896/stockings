@@ -16,7 +16,7 @@ Files: `index.html` (the whole app, inline CSS/JS), `schema.sql` (database + all
 
 ### 1. Supabase (free)
 
-1. Create a project at <https://supabase.com> (free plan is plenty). DB Password: 2vaEBz95sWb.4$g
+1. Create a project at <https://supabase.com> (free plan is plenty).
 2. **SQL Editor → New query**, paste all of `schema.sql`, **Run**. It is safe to run twice.
 3. In the same editor run this one line to set the host password (pick your own, 6+ characters):
    ```sql
