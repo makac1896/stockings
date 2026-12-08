@@ -299,6 +299,25 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 @media (prefers-reduced-motion:reduce){.snow::before,.confetti,.live i{animation:none}}
 .prize{display:flex;gap:18px;justify-content:center;margin:6px 0 2px}.pz{display:flex;flex-direction:column;align-items:center}.pz .num{font-size:72px;line-height:1;color:var(--red)}.pz .what{font-size:15px;color:var(--navy);text-align:center;line-height:1.1}
 .pz2{display:block;color:var(--gold);font-weight:600;margin-top:2px}
+
+.gap14{margin-top:14px}
+.ics{display:flex;gap:4px;align-items:flex-end}.ics svg{width:44px;height:52px;flex:none}.ics svg.bar{width:76px;height:54px}
+.tkband{margin:-26px -24px 14px;padding:12px 24px;border-radius:24px 24px 0 0;font-weight:800;font-size:20px;letter-spacing:.12em;text-align:center}
+.tkrow{display:flex;align-items:center;gap:12px;padding:8px 0}
+.tkrow .n{font-size:84px;line-height:1;min-width:52px}
+.tkrow .w{font-size:20px;font-weight:700;line-height:1.1}
+.tkrow + .tkrow{border-top:2px dashed rgba(0,0,0,.18)}
+.tk-gum{background:#D4F7DD}.tk-gum .tkband{background:#1F9D55;color:#fff}.tk-gum .n,.tk-gum .w{color:#0F6B38}
+.tk-bar{background:#4A2A14;color:#FFF4DC}.tk-bar .tkband{background:#2B1608;color:#FFC857}.tk-bar .n,.tk-bar .w{color:#FFC857}
+.tk-bar .trow span:first-child{color:#D9BF9A}.tk-bar .trow span:last-child,.tk-bar .trow .code{color:#FFF4DC}.tk-bar .trow{border-bottom-color:#6B4326}.tk-bar .tear{border-top-color:#8A6540}
+.tk-mix{background:linear-gradient(180deg,#FFE9A8,#FFF4DC)}.tk-mix .tkband{background:linear-gradient(90deg,#1F9D55 0 50%,#4A2A14 50% 100%);color:#fff}
+.tk-mix .tkrow.g .n,.tk-mix .tkrow.g .w{color:#0F6B38}.tk-mix .tkrow.b .n,.tk-mix .tkrow.b .w{color:#4A2A14}
+.tkband.split{display:flex;padding:0;background:none !important}.tkband.split span{flex:1;padding:12px 0}.tkband.split span:first-child{background:#1F9D55}.tkband.split span:last-child{background:#4A2A14}
+.tk-bar .ics svg.bar{background:#FFF4DC;border-radius:10px;padding:4px}
+.tk-none{background:#C9D3DF}.tk-none .tkband{background:#6B7A8F;color:#fff}
+.drow.dk-gum{border-left:8px solid #1F9D55}.drow.dk-bar{border-left:8px solid #8A5A2B}.drow.dk-mix{border-left:8px solid var(--gold)}
+.drow .who .ics{display:inline-flex;vertical-align:middle;margin-right:6px}.drow .who .pz2{display:flex;align-items:center;flex-wrap:wrap}.pz2 .ics svg{width:20px;height:24px}.pz2 .ics svg.bar{width:34px;height:24px}
+@media (max-height:700px){.tkrow{padding:3px 0}.tkrow .n{font-size:60px}.tkband{margin-bottom:8px}.ics svg{width:34px;height:40px}.ics svg.bar{width:60px;height:42px}.tkband{font-size:17px;padding:9px 24px}}
 </style>
 </head>
 <body>
@@ -306,6 +325,7 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 <symbol id="lights" viewBox="0 0 390 70"><path d="M0 8Q97 56 195 12Q293 56 390 8" stroke="#3B6AA8" stroke-width="2" fill="none"/><g transform="translate(19.4 15.7)"><circle cy="9" r="12" fill="#E4473F" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#E4473F"/></g><g transform="translate(38.8 22.5)"><circle cy="9" r="12" fill="#FFC857" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#FFC857"/></g><g transform="translate(68 29.3)"><circle cy="9" r="12" fill="#3DBE7A" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#3DBE7A"/></g><g transform="translate(97.3 32)"><circle cy="9" r="12" fill="#6EC4E8" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#6EC4E8"/></g><g transform="translate(126.5 30.5)"><circle cy="9" r="12" fill="#E4473F" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#E4473F"/></g><g transform="translate(155.8 24.9)"><circle cy="9" r="12" fill="#FFC857" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#FFC857"/></g><g transform="translate(195 11)"><circle cy="9" r="12" fill="#3DBE7A" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#3DBE7A"/></g><g transform="translate(234.2 24.9)"><circle cy="9" r="12" fill="#6EC4E8" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#6EC4E8"/></g><g transform="translate(263.5 30.5)"><circle cy="9" r="12" fill="#E4473F" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#E4473F"/></g><g transform="translate(292.8 32)"><circle cy="9" r="12" fill="#FFC857" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#FFC857"/></g><g transform="translate(322 29.3)"><circle cy="9" r="12" fill="#3DBE7A" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#3DBE7A"/></g><g transform="translate(351.2 22.5)"><circle cy="9" r="12" fill="#6EC4E8" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#6EC4E8"/></g><g transform="translate(370.6 15.7)"><circle cy="9" r="12" fill="#E4473F" opacity=".22"/><rect x="-2.5" width="5" height="4" fill="#3B6AA8"/><ellipse cy="10" rx="5" ry="7" fill="#E4473F"/></g></symbol>
 <symbol id="stk" viewBox="0 0 64 96"><path d="M18 18H46V56C46 66 41 70 33 76L21 84C13 90 3 86 3 77C3 70 9 67 15 63L18 60Z" fill="#D9342B"/><path d="M38 18H46V56C46 66 41 70 33 76L27 80C35 70 38 62 38 54Z" fill="#A8232B" opacity=".55"/><path d="M46 50V56C46 66 41 70 33 76L28 72C37 67 41 61 41 50Z" fill="#0055B7"/><path d="M3 77C3 71 7 68 12 65L18 73C13 75 11 78 11 83C6 83 3 81 3 77Z" fill="#0055B7"/><path d="M27 29V39M22 34H32M23.5 30.5L30.5 37.5M30.5 30.5L23.5 37.5M36 46V54M32 50H40M33 47L39 53M39 47L33 53" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M15 9C15 0 26 0 26 9" stroke="#FFC857" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="11" y="8" width="42" height="14" rx="6" fill="#fff"/><circle cx="15" cy="22" r="3.6" fill="#fff"/><circle cx="22" cy="23" r="3.6" fill="#fff"/><circle cx="29" cy="22.5" r="3.6" fill="#fff"/><circle cx="36" cy="23" r="3.6" fill="#fff"/><circle cx="43" cy="22.5" r="3.6" fill="#fff"/><circle cx="49" cy="22" r="3.6" fill="#fff"/></symbol>
 <symbol id="choc" viewBox="0 0 48 34"><rect x="1" y="1" width="46" height="32" rx="6" fill="#4A2A14"/><path d="M13 3V31M24 3V31M35 3V31M3 17H45" stroke="#7A4A28" stroke-width="2"/><rect x="1" y="12" width="46" height="10" fill="#FFC857"/><path d="M24 14L25.4 17H28.5L26 18.8L27 21.5L24 19.8L21 21.5L22 18.8L19.5 17H22.6Z" fill="#C8302A"/></symbol>
+<symbol id="gummy" viewBox="0 0 48 58"><g fill="currentColor"><circle cx="24" cy="15" r="11"/><circle cx="14" cy="6" r="4.6"/><circle cx="34" cy="6" r="4.6"/><ellipse cx="24" cy="37" rx="13" ry="14"/><circle cx="10" cy="31" r="5.4"/><circle cx="38" cy="31" r="5.4"/><circle cx="16.5" cy="51" r="6"/><circle cx="31.5" cy="51" r="6"/></g><ellipse cx="19" cy="11" rx="4" ry="2.6" fill="#fff" opacity=".45"/><ellipse cx="18" cy="33" rx="3.6" ry="6" fill="#fff" opacity=".3"/><circle cx="20.5" cy="15" r="1.5" fill="#00132B" opacity=".6"/><circle cx="27.5" cy="15" r="1.5" fill="#00132B" opacity=".6"/></symbol>
 <symbol id="coal" viewBox="0 0 56 40"><path d="M5 31L9 13L22 5L31 13L41 7L51 20L47 35L28 37L12 37Z" fill="#2B2F3A"/><path d="M12 15L22 10M33 20L41 14" stroke="#5A6578" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="22" r="2.6" fill="#fff"/><circle cx="33" cy="22" r="2.6" fill="#fff"/><circle cx="21.5" cy="22.5" r="1.2" fill="#2B2F3A"/><circle cx="32.5" cy="22.5" r="1.2" fill="#2B2F3A"/><path d="M17 17L24 19M37 17L30 19M22 30Q27 26 32 30" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="cedar" viewBox="0 0 60 112"><rect x="27" y="96" width="6" height="14" fill="#5A3A22"/><path d="M30 50L60 98H0Z" fill="#17503A"/><path d="M30 28L56 72H4Z" fill="#226B4E"/><path d="M30 8L50 46H10Z" fill="#17503A"/><path d="M30 8L36 19L30 16L24 19Z M30 28L37 41L30 38L23 41Z M30 50L38 66L30 62L22 66Z" fill="#E8F1F8"/><circle cx="21" cy="40" r="2.4" fill="#E4473F"/><circle cx="38" cy="36" r="2.4" fill="#FFC857"/><circle cx="18" cy="62" r="2.4" fill="#6EC4E8"/><circle cx="41" cy="58" r="2.4" fill="#E4473F"/><circle cx="30" cy="68" r="2.4" fill="#FFC857"/><circle cx="14" cy="88" r="2.4" fill="#FFC857"/><circle cx="34" cy="84" r="2.4" fill="#6EC4E8"/><circle cx="48" cy="90" r="2.4" fill="#E4473F"/><circle cx="24" cy="78" r="2.4" fill="#E4473F"/><path d="M30 0L32 5H37L33 8L35 13L30 10L25 13L27 8L23 5H28Z" fill="#FFC857"/></symbol>
 <symbol id="scene" viewBox="0 0 386 210"><path d="M0 120L45 78L78 98L128 48L170 92L212 66L262 110L312 70L386 112V210H0Z" fill="#14468A"/><path d="M128 48L116 66L124 62L130 70L136 61L142 66Z M45 78L36 90L42 87L47 92L52 86L56 90Z M212 66L202 80L208 77L213 83L219 76L224 80Z M312 70L303 83L309 80L314 85L319 79L323 83Z" fill="#E8F1F8"/><path d="M0 160L52 118L100 152L160 108L230 156L296 124L386 162V210H0Z" fill="#0A2B57"/><path d="M0 188C70 176 140 184 210 178C280 172 340 180 386 174V210H0Z" fill="#E8F1F8"/><path d="M0 200C100 192 260 200 386 194V210H0Z" fill="#C9DAE8"/><use href="#cedar" x="14" y="96" width="56" height="104"/><use href="#cedar" x="318" y="100" width="52" height="96"/></symbol>
@@ -466,6 +486,11 @@ async function versionOk() { try { return (await rpc('game_version', {})) === GA
 function showStale() {
   render(shell(`<div></div><div class="mid"><div class="eyebrow">ALMOST READY</div><h1 class="h t-login">Game needs an <span class="gold">update</span></h1><p class="lead">The host needs to run the latest schema.sql in Supabase. Then reload this page.</p></div><div></div>`, { scene: true }));
 }
+const GCOL = ['#E4473F', '#27B35E', '#FF9F1C', '#F2C230'];
+const gummyIcons = n => `<span class="ics">${Array.from({ length: Math.min(n, 4) }, (_, i) => `<svg viewBox="0 0 48 58" style="color:${GCOL[i % 4]}" aria-hidden="true"><use href="#gummy"/></svg>`).join('')}</span>`;
+const barIcons = n => `<span class="ics">${Array.from({ length: Math.min(n, 3) }, () => '<svg class="bar" viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>').join('')}</span>`;
+const prizeKind = (g, b) => g > 0 && b > 0 ? 'mix' : g > 0 ? 'gum' : b > 0 ? 'bar' : 'none';
+const prizeIcons = (g, b) => (g > 0 ? gummyIcons(g) : '') + (b > 0 ? barIcons(b) : '');
 async function player() {
   S = { me: null, left: CONFIG.TRIES, wins: 0, prev: 'join' };
   const token = LS.get('ss_token');
@@ -673,7 +698,7 @@ function showResult(res, ctx) {
   const title = win ? 'Chocolate!' : n >= 2 ? 'Nice one' : last.correct ? 'Done' : 'Coal!';
   const body = win ? `You won ${prizeTxt(res.gummies, res.chocolates)}.` : `You won ${prizeTxt(res.gummies, 0)}.`;
   const best = (res.earned > res.chocolates || res.earned_g > res.gummies) ? `<p class="pts">Your best play counts: ${prizeTxt(res.earned_g, res.earned)}</p>` : '';
-  const again = left < 1 ? '' : win ? `<button class="btn out gap10" data-act="again">Play again</button>` : `<button class="btn red" data-act="again">Try again</button>`;
+  const again = left < 1 ? '' : win ? `<button class="btn out gap14" data-act="again">Play again</button>` : `<button class="btn red gap14" data-act="again">Try again</button>`;
   render(shell(`
     <div><div class="eyebrow">${esc(ctx.name.toUpperCase())} ${hearts(left, true)}</div></div>
     <div class="mid">${cabinet('rv')}<h2 class="h ${win ? 't-win' : 't-coal'}">${title}</h2><div class="say">${body}</div><p class="pts">${res.score} points</p>${best}</div>
@@ -723,13 +748,14 @@ ACT.claim = async () => {
   const draw = async () => {
     const c = await rpc('get_claim', { _device_token: LS.get('ss_token') });
     S.claim = c; S.wins = c.earned + c.earned_g;
-    const any = c.owed + c.owed_g > 0;
-    const big = any
-      ? `<div class="prize">${c.owed_g > 0 ? `<div class="pz"><span class="h num">${c.owed_g}</span><span class="h what">${c.owed_g === 1 ? 'gummy' : 'gummies'}</span></div>` : ''}${c.owed > 0 ? `<div class="pz"><span class="h num">${c.owed}</span><span class="h what">chocolate ${c.owed === 1 ? 'bar' : 'bars'}</span></div>` : ''}</div>`
-      : `<div class="big"><span class="h num sm">${c.earned + c.earned_g > 0 ? 'Already claimed' : 'Nothing yet'}</span></div>`;
+    const kind = prizeKind(c.owed_g, c.owed), done = c.earned + c.earned_g > 0;
+    const band = { gum: 'GUMMIES ONLY', bar: 'CHOCOLATE BAR ONLY', mix: 'GUMMIES + BAR', none: done ? 'ALREADY CLAIMED' : 'NOTHING YET' }[kind];
+    const rows = (c.owed_g > 0 ? `<div class="tkrow g"><span class="h n">${c.owed_g}</span>${gummyIcons(c.owed_g)}<span class="w">${c.owed_g === 1 ? 'gummy' : 'gummies'}</span></div>` : '')
+      + (c.owed > 0 ? `<div class="tkrow b"><span class="h n">${c.owed}</span>${barIcons(c.owed)}<span class="w">chocolate<br>${c.owed === 1 ? 'bar' : 'bars'}</span></div>` : '');
+    const big = `<div class="tkband${kind === 'mix' ? ' split' : ''}">${kind === 'mix' ? '<span>GUMMIES</span><span>+ BAR</span>' : band}</div>${rows}`;
     const html = shell(`
       <div><div class="eyebrow">YOUR CLAIM</div></div>
-      <div class="mid"><div class="ticket"><svg width="96" height="68" viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>${big}
+      <div class="mid"><div class="ticket tk-${kind}">${big}
         <div class="tear"><i></i><i></i></div>
         <div class="trow"><span>Name</span><span>${esc(c.name)}</span></div>
         <div class="trow"><span>Claim code</span><span class="h code">${esc(c.claim_code)}</span></div>
@@ -853,7 +879,7 @@ async function deskRefresh() {
       const list = await rpc('host_list_owed', { _pw: pw });
       tot.style.display = ''; tot.textContent = list.length === 1 ? '1 person to serve' : `${list.length} people to serve`;
       f = `<button class="btn out" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="export">Export student CSV</button>`;
-      html = list.length ? list.map(r => `<div class="drow"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)} · ${tShort(r.latest_win_at)}</span><span class="pz2">${prizeTxt(r.owed_g, r.owed)}</span></div>${giveBtn(r)}</div>`).join('') : '<div class="empty">Nobody is waiting for a prize right now.</div>';
+      html = list.length ? list.map(r => `<div class="drow dk-${prizeKind(r.owed_g, r.owed)}"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)} · ${tShort(r.latest_win_at)}</span><span class="pz2">${prizeIcons(r.owed_g, r.owed)}${prizeTxt(r.owed_g, r.owed)}</span></div>${giveBtn(r)}</div>`).join('') : '<div class="empty">Nobody is waiting for a prize right now.</div>';
     } else {
       const res = await rpc('host_lookup', { _pw: pw, _query: q });
       tot.style.display = 'none';
@@ -871,7 +897,7 @@ async function deskRefresh() {
           <p class="verdict">${verdict}</p>${kind === 'g' ? giveBtn(r, true) : ''}</div>`;
         f = '<button class="btn out" style="margin-top:14px" data-act="dback">Back to list</button>';
       } else {
-        html = res.map(r => `<div class="drow" data-act="dopen" data-code="${esc(r.claim_code)}" style="cursor:pointer"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)}${r.latest_win_at ? ' · ' + tShort(r.latest_win_at) : ''}</span>${r.owed + r.owed_g > 0 ? `<span class="pz2">${prizeTxt(r.owed_g, r.owed)}</span>` : ''}</div>${r.earned + r.earned_g < 1 ? '<span class="chip">NONE</span>' : r.owed + r.owed_g > 0 ? giveBtn(r) : '<span class="chip r">CLAIMED</span>'}</div>`).join('');
+        html = res.map(r => `<div class="drow dk-${prizeKind(r.owed_g, r.owed)}" data-act="dopen" data-code="${esc(r.claim_code)}" style="cursor:pointer"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)}${r.latest_win_at ? ' · ' + tShort(r.latest_win_at) : ''}</span>${r.owed + r.owed_g > 0 ? `<span class="pz2">${prizeIcons(r.owed_g, r.owed)}${prizeTxt(r.owed_g, r.owed)}</span>` : ''}</div>${r.earned + r.earned_g < 1 ? '<span class="chip">NONE</span>' : r.owed + r.owed_g > 0 ? giveBtn(r) : '<span class="chip r">CLAIMED</span>'}</div>`).join('');
         f = '<button class="btn out" style="margin-top:14px" data-act="dback">Back to list</button>';
       }
     }
