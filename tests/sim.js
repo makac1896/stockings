@@ -1,7 +1,7 @@
 // Monte Carlo of how many prizes ~50 players take under the core rules. P_CLEAR is an ASSUMPTION about people.
 //   node tests/sim.js
 const P_CLEAR = [0.85, 0.65, 0.45];   // chance a typical player finds the chocolate in round 1..3
-const GUM = [1, 1, 2, 2], BAR = [0, 0, 0, 1], PLAYS = 3, N = 200000, PLAYERS = 50;
+const GUM = [1, 1, 2, 0], BAR = [0, 0, 0, 1], PLAYS = 3, N = 200000, PLAYERS = 50;
 const play = () => { let c = 0; while (c < 3 && Math.random() < P_CLEAR[c]) c++; return c; };
 let g = 0, b = 0;
 for (let i = 0; i < N; i++) { let best = 0; for (let k = 0; k < PLAYS; k++) best = Math.max(best, play()); g += GUM[best]; b += BAR[best]; }

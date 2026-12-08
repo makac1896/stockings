@@ -27,7 +27,7 @@ create extension if not exists pgcrypto with schema extensions;
 -- ---------------------------------------------------------------- game rules
 create or replace function cfg_swaps()          returns int[] language sql immutable as $$ select array[6, 12, 30] $$;
 create or replace function cfg_base_points()    returns int[] language sql immutable as $$ select array[100, 200, 400] $$;
-create or replace function cfg_gummy_ladder()   returns int[] language sql immutable as $$ select array[1, 1, 2, 2] $$;   -- by rounds cleared 0..3
+create or replace function cfg_gummy_ladder()   returns int[] language sql immutable as $$ select array[1, 1, 2, 0] $$;   -- by rounds cleared 0..3 (a bar OR gummies, never both)
 create or replace function cfg_bar_ladder()     returns int[] language sql immutable as $$ select array[0, 0, 0, 1] $$;   -- by rounds cleared 0..3
 create or replace function cfg_max_attempts()   returns int  language sql immutable as $$ select 3 $$;
 create or replace function cfg_stale()          returns interval language sql immutable as $$ select interval '3 minutes' $$;
@@ -192,7 +192,8 @@ language sql stable set search_path = public, extensions as $$
   select coalesce((select max(chocolates) from attempts where player_id = _player and finished), 0)::int $$;
 create or replace function gummies_of(_player uuid) returns int
 language sql stable set search_path = public, extensions as $$
-  select case when exists (select 1 from attempts where player_id = _player and finished)
+  select case when bars_of(_player) > 0 then 0
+              when exists (select 1 from attempts where player_id = _player and finished)
               then greatest(coalesce((select max(gummies) from attempts where player_id = _player and finished and chocolates = bars_of(_player)), 0), 1)
               else 0 end $$;
 create or replace function bars_owed() returns int
@@ -212,9 +213,9 @@ language sql stable set search_path = public, extensions as $$
 -- best prize after a new play (nb bars, ng gummies) joins the player's earlier best (pb, pg)
 create or replace function merge_best(pb int, pg int, nb int, ng int) returns int[]
 language sql immutable as $$
-  select case when nb > pb then array[nb, greatest(ng, 1)]
-              when nb = pb then array[pb, greatest(pg, ng, 1)]
-              else array[pb, greatest(pg, 1)] end $$;
+  select case when nb > pb then array[nb, 0]                                      -- a bar replaces any gummies
+              when pb > 0  then array[pb, 0]                                      -- already a bar winner: gummies never come back
+              else array[0, greatest(pg, ng, 1)] end $$;
 
 -- Ends a play and works out its prize. The stock is a hard limit: only what is NEW (above the player's
 -- best so far) uses it. Players are never told when something runs out.
@@ -231,7 +232,7 @@ begin
   lb := greatest((select bar_budget from game_settings where id = 1) - bars_owed(), 0);
   lg := greatest((select gummy_budget from game_settings where id = 1) - gummies_owed(), 0);
   m := merge_best(pb, pg, nb, ng);
-  if m[1] - pb > lb then nb := pb + lb; cut := true; m := merge_best(pb, pg, nb, ng); end if;
+  if m[1] - pb > lb then nb := pb + lb; cut := true; if nb = 0 then ng := (cfg_gummy_ladder())[3]; end if; m := merge_best(pb, pg, nb, ng); end if;
   if m[2] - pg > lg then ng := pg + lg; cut := true; m := merge_best(pb, pg, nb, ng); if m[2] - pg > lg then m := array[m[1], pg + lg]; end if; end if;
   update attempts set finished = true, finished_at = now(), updated_at = now(), chocolates = nb, gummies = ng, stock_cut = cut where id = a.id;
   if c >= 2 and (m[1] > pb or m[2] > pg) then
@@ -280,7 +281,7 @@ end $$;
 
 
 -- ---------------------------------------------------------------- version probe (the page refuses to run against a different version)
-create or replace function game_version() returns text language sql immutable as $$ select 'core-1' $$;
+create or replace function game_version() returns text language sql immutable as $$ select 'core-2' $$;
 
 -- ---------------------------------------------------------------- player functions
 create or replace function join_game(_name text, _student_number text, _device_token text) returns jsonb

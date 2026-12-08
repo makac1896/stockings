@@ -87,12 +87,12 @@ async function play(page, name, plan, tag, vpLabel) {
   // ---- play 1: clear all 3 rounds -> 2 gummies + 1 bar ----
   await play(p, 'Maka', ['ok', 'ok', 'ok'], 'p390-1', '390');
   check('play 1: result says chocolate', /Chocolate!/.test(await p.innerText('body')));
-  check('play 1: result lists 2 gummies + a chocolate bar', /2 gummies \+ a chocolate bar/.test(await p.innerText('.say')), await p.innerText('.say'));
+  check('play 1: result says a chocolate bar, no gummies', /a chocolate bar/.test(await p.innerText('.say')) && !/gumm/.test(await p.innerText('.say')), await p.innerText('.say'));
   check('play 1: 2 hearts left', (await p.locator('.hearts i.on').count()) === 2);
   check('play 1: 700 points', /700 points/.test(await p.innerText('.pts')), await p.innerText('.pts'));
   check('play 1: no counts/gamble/streak/double text', !/double|streak|cash out|sack|left in|remaining/i.test(await p.innerText('body')));
   await shot(p, 'p390-1-result'); await layoutOk(p, 'result 390');
-  check('db: Maka best = 1 bar, 2 gummies', psql("select chocolates||','||gummies from attempts where finished") === '1,2');
+  check('db: Maka best = 1 bar, 0 gummies', psql("select chocolates||','||gummies from attempts where finished") === '1,0');
 
   // ---- play 2: miss in round 1 -> still owed only the best play (no summing) ----
   await p.click('[data-act=again]'); await play(p, 'Maka', ['miss'], null, '390');
@@ -103,7 +103,7 @@ async function play(page, name, plan, tag, vpLabel) {
   // ---- claim ticket shows best play only ----
   await p.click('[data-act=claim]'); await p.waitForSelector('.ticket');
   const tk = await p.innerText('.ticket');
-  check('claim: 2 gummies and 1 chocolate bar (best play, not summed)', /2\s*gummies/i.test(tk) && /1\s*chocolate bar\b/i.test(tk) && !/bars/.test(tk), tk.replace(/\n/g, ' | '));
+  check('claim: bar ticket only, no gummies', /1\s*chocolate\s*bar\b/i.test(tk) && !/gumm/i.test(tk) && !!(await p.$('.ticket.tk-bar')), tk.replace(/\n/g, ' | '));
   await shot(p, 'p390-claim'); await layoutOk(p, 'claim 390');
   const code = (await p.innerText('.ticket .code')).trim();
   await p.click('[data-act=back]');
@@ -127,7 +127,7 @@ async function play(page, name, plan, tag, vpLabel) {
   // ---- board feed + leaderboard ----
   await sleep(4500);
   const feed = await B.p.innerText('#bf'), lb = await B.p.innerText('#bl');
-  check('board: feed says Maka won 2 gummies + a chocolate bar', /Maka won 2 gummies \+ a chocolate bar/.test(feed), feed);
+  check('board: feed says Maka won a chocolate bar', /Maka won a chocolate bar/.test(feed), feed);
   check('board: leaderboard has Maka with points', /Maka/.test(lb) && /1[0-9]{3}|700/.test(lb), lb);
   check('board: QR present and big', await B.p.$eval('.qr svg', e => e.getBoundingClientRect().width) > 200);
   await shot(B.p, 'board-live');
@@ -138,7 +138,7 @@ async function play(page, name, plan, tag, vpLabel) {
   await d.goto(BASE + '/#/desk'); await d.fill('#pw', 'wrong'); await d.click('#op'); await d.waitForSelector('text=Wrong password');
   await d.fill('#pw', PW); await d.click('#op'); await d.waitForSelector('.drow');
   const list = await d.innerText('#dbody');
-  check('desk: lists Maka with 2 gummies + chocolate bar, Sam with 1 gummy', /Maka[\s\S]*2 gummies \+ a chocolate bar/.test(list) && /Sam[\s\S]*1 gummy/.test(list), list);
+  check('desk: lists Maka with a bar, Sam with 1 gummy', /Maka[\s\S]*a chocolate bar/.test(list) && /Sam[\s\S]*1 gummy/.test(list), list);
   await shot(d, 'desk-list'); await layoutOk(d, 'desk 390');
   const spill = await d.$$eval('.drow', rows => rows.filter(r => { const R = r.getBoundingClientRect(); return [...r.querySelectorAll('button,span,b')].some(e => { const b = e.getBoundingClientRect(); return b.right > R.right + 1 || b.left < R.left - 1; }); }).length);
   check('desk: nothing spills outside its row', spill === 0, spill);
@@ -150,7 +150,7 @@ async function play(page, name, plan, tag, vpLabel) {
   await shot(d, 'desk-lookup');
   await d.click('#dbody [data-act=give]'); await d.waitForSelector('.dcard.r', { timeout: 8000 });
   check('desk: after give -> already claimed', /ALREADY CLAIMED/.test(await d.innerText('.dcard')));
-  check('db: gives recorded 1 bar + 2 gummies', psql("select coalesce(sum(qty),0)||','||coalesce(sum(qty_gummies),0) from gives") === '1,2');
+  check('db: gives recorded 1 bar, 0 gummies', psql("select coalesce(sum(qty),0)||','||coalesce(sum(qty_gummies),0) from gives") === '1,0');
   await d.click('[data-act=dback]'); await sleep(600);
   check('desk: Maka gone from owed list, Sam stays', !/Maka/.test(await d.innerText('#dbody')) && /Sam/.test(await d.innerText('#dbody')));
   // claim ticket on the phone now says claimed

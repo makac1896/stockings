@@ -21,9 +21,9 @@ Three screens, one `index.html`, one `schema.sql`. No build step.
 |---|---|
 | 0 or 1 | 1 gummy |
 | 2 | 2 gummies |
-| 3 | 2 gummies + 1 chocolate bar |
+| 3 | 1 chocolate bar (instead of gummies, never both) |
 
-A player is owed their **single best play**. Plays never add up.
+A player is owed their **single best play**: a chocolate bar beats gummies, and they never get both. Plays never add up. If the bars run out, a 3-round winner gets 2 gummies instead.
 
 Stock limits (18 chocolate bars, 100 gummies) are enforced on the server only. Players never see counts. When a limit is hit, the prize is quietly trimmed.
 

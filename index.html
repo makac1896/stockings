@@ -481,7 +481,7 @@ const bar = n => n === 1 ? 'a chocolate bar' : n + ' chocolate bars';
 // "2 gummies + a chocolate bar"
 const prizeTxt = (g, b) => [g > 0 ? gum(g) : '', b > 0 ? bar(b) : ''].filter(Boolean).join(' + ') || 'nothing yet';
 
-const GAME_VERSION = 'core-1';   // must match game_version() in schema.sql
+const GAME_VERSION = 'core-2';   // must match game_version() in schema.sql
 async function versionOk() { try { return (await rpc('game_version', {})) === GAME_VERSION; } catch (e) { return false; } }
 function showStale() {
   render(shell(`<div></div><div class="mid"><div class="eyebrow">ALMOST READY</div><h1 class="h t-login">Game needs an <span class="gold">update</span></h1><p class="lead">The host needs to run the latest schema.sql in Supabase. Then reload this page.</p></div><div></div>`, { scene: true }));
@@ -804,7 +804,7 @@ function board() {
       const F = {
         join:  ['', `${n} joined`, ''],
         clear: ['', Number(e.rounds) < 1 ? `${n} missed round 1` : `${n} cleared ${e.rounds} of 3`, ''],
-        win:   ['choc', `${n} won ${Number(e.rounds) > 0 ? gum(Number(e.rounds)) : ''}${Number(e.rounds) > 0 && Number(e.amount) > 0 ? ' + ' : ''}${Number(e.amount) > 0 ? (Number(e.amount) === 1 ? 'a bar' : e.amount + ' bars') : ''}`, 'b']
+        win:   ['choc', Number(e.amount) > 0 ? `${n} won a chocolate bar` : `${n} won ${gum(Number(e.rounds))}`, 'b']
       }[e.kind] || ['', n, ''];
       const icon = F[0] === 'choc' ? '<svg viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>' : '<span class="sp"></span>';
       const isNew = seen && !seen.includes(e.id);
