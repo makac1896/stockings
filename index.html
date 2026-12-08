@@ -77,7 +77,7 @@ button,input{font-family:inherit}
 .t-win{font-size:60px;line-height:1;margin-top:30px;color:var(--gold)}
 .pill.s{background:var(--gold);color:var(--navy)}
 .t-coal{font-size:52px;line-height:1;margin-top:30px}
-.pts{font-size:16px;font-weight:600;margin:14px 0 0}
+.pts{font-size:16px;font-weight:600;margin:14px 0 14px}
 
 /* ---------- the stocking cabinet ---------- */
 .cab{position:relative;width:min(316px,100%);margin:0 auto;zoom:var(--z,1);--sw:66px}
@@ -297,6 +297,8 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 .tog{flex:none;height:40px;min-width:92px;border:0;border-radius:10px;font-size:14px;font-weight:700;color:#fff;cursor:pointer}
 .tog.on{background:var(--green)}.tog.off{background:var(--red)}
 @media (prefers-reduced-motion:reduce){.snow::before,.confetti,.live i{animation:none}}
+.prize{display:flex;gap:18px;justify-content:center;margin:6px 0 2px}.pz{display:flex;flex-direction:column;align-items:center}.pz .num{font-size:72px;line-height:1;color:var(--red)}.pz .what{font-size:15px;color:var(--navy);text-align:center;line-height:1.1}
+.pz2{display:block;color:var(--gold);font-weight:600;margin-top:2px}
 </style>
 </head>
 <body>
@@ -328,19 +330,18 @@ const CONFIG = {
   SUPABASE_URL: 'https://ftxngqlhincvmdkoruul.supabase.co',        // e.g. https://abcdxyz.supabase.co
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0eG5ncWxoaW5jdm1ka29ydXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2Njg5NDQsImV4cCI6MjExMjI0NDk0NH0.PzgGef1urUuJqrvVd0hqAdKFBj9zAtYPxLMLx8c1w-A',   // the public "anon" key (safe to put here)
 
-  // Game feel. The rules themselves (3 plays, swap COUNTS, points, chocolate ladder, cap,
-  // streak multiplier, gamble chance) are enforced by the server: see the cfg_* functions at the top of schema.sql.
-  // Rounds 1-3 are the normal rounds, rounds 4-6 are the bonus rounds you can opt into.
-  PEEK_MS:  [1700, 1500, 1400, 1200, 1000, 850],  // how long the chocolate is shown before it drops into the stocking
-  SWAP_MS:  [780, 560, 410, 310, 240, 150],      // duration of one swap in each round (smaller = faster)
-  GAP_MS:   70,                                  // tiny pause between swaps so each one reads clearly
-  PICK_MS:  [0, 0, 0, 6000, 4500, 2500],         // pressure: time to pick in the bonus rounds (0 = no timer). Time up = a random guess.
-  PAUSE_MS: 450,           // still beat after the chocolate is inside, before the first swap
-  TRIES: 3,                // plays per phone (display only, the server enforces it)
-  TOTAL_ROUNDS: 3,         // normal rounds per play (display only)
-  TZ: 'America/Vancouver', // times shown on screen use this time zone
-  POLL_MS: 5000            // fallback refresh in case a Realtime message is missed
+  // Game feel only. The rules (3 plays, 3 rounds, swap counts, points, prizes, stock limits)
+  // are enforced by the server: see the cfg_* functions at the top of schema.sql.
+  PEEK_MS:  [1700, 1500, 1300],   // how long the chocolate is shown before it drops into the stocking
+  SWAP_MS:  [780, 450, 200],      // duration of one swap in each round (smaller = faster)
+  GAP_MS:   70,                   // tiny pause between swaps so each one reads clearly
+  PAUSE_MS: 450,                  // still beat after the chocolate is inside, before the first swap
+  TRIES: 3,                       // plays per phone (display only, the server enforces it)
+  TOTAL_ROUNDS: 3,                // rounds per play (display only)
+  TZ: 'America/Vancouver',        // times shown on screen use this time zone
+  POLL_MS: 5000                   // fallback refresh in case a Realtime message is missed
 };
+
 
 /* =====================================================================
    helpers
@@ -454,11 +455,11 @@ function newToken() {
   return 'x' + Array.from({ length: 4 }, () => Math.random().toString(36).slice(2)).join('');
 }
 // Same formula as mult_of() in schema.sql (the server is what actually awards the points).
-const multOf = s => s <= 1 ? 1 : 1 + 0.5 * (Math.min(s, 7) - 1);
-const fmtMult = m => '×' + (Math.round(m * 10) / 10);
-const choc = n => plural(n, 'chocolate');
-const triesTxt = n => n === 1 ? '1 try' : n + ' tries';
-const FLAME = '<svg class="flame" viewBox="0 0 24 32" aria-hidden="true"><use href="#flame"/></svg>';
+
+const gum = n => plural(n, 'gummy').replace('gummys', 'gummies');
+const bar = n => n === 1 ? 'a chocolate bar' : n + ' chocolate bars';
+// "2 gummies + a chocolate bar"
+const prizeTxt = (g, b) => [g > 0 ? gum(g) : '', b > 0 ? bar(b) : ''].filter(Boolean).join(' + ') || 'nothing yet';
 
 async function player() {
   S = { me: null, left: CONFIG.TRIES, wins: 0, prev: 'join' };
@@ -476,7 +477,7 @@ async function refreshMe() {
   const token = LS.get('ss_token');
   S.left = await rpc('attempts_left', { _device_token: token });
   S.claim = await rpc('get_claim', { _device_token: token });
-  S.wins = S.claim.earned;
+  S.wins = S.claim.earned + S.claim.earned_g;
 }
 
 function showJoin(err) {
@@ -486,7 +487,7 @@ function showJoin(err) {
     <div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div>
       <h1 class="h t-join">Stocking<br><span class="gold">Shuffle</span></h1>
       <div class="when">Mon, Dec 7 · 8:30 PM · Cedar, 18th Floor</div>
-      <p class="lead">Follow the chocolate. Spot it 2 times and it's yours.</p><div id="stk"></div></div>
+      <p class="lead">Follow the chocolate. Spot it 3 times and it's yours.</p></div>
     <div class="mid">
       <label class="lbl" for="nm">Your name</label>
       <input class="inp" id="nm" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" placeholder="First name is fine" value="${esc(me ? me.name : '')}" ${me ? 'readonly' : ''} data-enter="start">
@@ -494,9 +495,8 @@ function showJoin(err) {
       <input class="inp" id="sn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" placeholder="Only the host sees this" data-enter="start">`}
       ${noTries ? '<div class="btn dim" style="margin-top:14px">No tries left</div>' : '<button class="btn red" id="go" style="margin-top:14px" data-act="start">Start playing</button>'}
       <div class="err" id="err">${esc(err || '')}</div>
-      <div class="linkrow" style="margin-top:0"><button class="lnk" data-act="lb">See leaderboard</button> <span>· ${CONFIG.TRIES} tries per phone</span>${S.wins > 0 ? '<br><button class="lnk gold" style="margin-top:12px" data-act="claim">Show my claim</button>' : ''}</div>
+      <div class="linkrow" style="margin-top:0"><button class="lnk" data-act="lb">See leaderboard</button> <span>· ${hearts(me ? S.left : CONFIG.TRIES)}</span>${S.wins > 0 ? '<br><button class="lnk gold" style="margin-top:12px" data-act="claim">Show my claim</button>' : ''}</div>
     </div><div></div>`, { scene: true, snowman: true, cls: 'joinc' }));
-  fetchStock().then(st => { const el = document.getElementById('stk'); if (el) el.innerHTML = stockChip(st); });
 }
 
 const ACT = {};
@@ -524,32 +524,21 @@ ACT.start = async () => {
   }
 };
 
+
 async function beginAttempt() {
   const r = await rpc('start_attempt', { _device_token: LS.get('ss_token') });
   S.left = r.attempts_left;
-  G = { run: ++runId, attemptId: r.attempt_id, attemptNo: r.attempt_no, total: CONFIG.TOTAL_ROUNDS, score: 0, streak: r.streak, gambleActive: false, last: null };
+  G = { run: ++runId, attemptId: r.attempt_id, attemptNo: r.attempt_no, total: CONFIG.TOTAL_ROUNDS, score: 0, last: null };
   cleanup.push(() => { G = null; });
   playRound(r.round);
 }
 
-function chipsHtml() {
-  let h = '';
-  if (G.streak >= 1) h += `<div class="chip-s" id="chipS">${FLAME}<b>${fmtMult(multOf(G.streak + 1))}</b><small>streak ${G.streak}</small></div>`;
-  if (G.gambleActive) h += '<div class="chip-g" id="chipG">2× or<br>nothing</div>';
-  return h;
-}
-function updateChips(pop) {
-  const el = document.getElementById('chips'); if (!el) return;
-  el.innerHTML = chipsHtml();
-  if (pop) { const c = document.getElementById('chipS'); if (c) c.classList.add('pop'); }
-}
 function gameScreen(rd, phase) {
-  const bonus = rd.round_no > G.total, nSeg = bonus ? G.total + 3 : G.total, cur = rd.round_no - 1;
-  const label = bonus ? `Bonus round ${rd.round_no - G.total} of 3` : `Round ${rd.round_no} of ${G.total}`;
+  const cur = rd.round_no - 1;
   render(shell(`
-    <div><div class="topbar"><span class="hr">${hearts(CONFIG.TRIES - G.attemptNo + 1)}<em>${label}</em></span><b id="stxt">Score ${G.score}</b></div>
-      <div class="segs">${Array.from({ length: nSeg }, (_, i) => `<i class="${i < cur ? 'done' : i === cur ? 'cur' : ''}${i >= G.total ? ' bon' : ''}"></i>`).join('')}</div>
-      <div class="grow"><h2 class="h t-game" id="gt"></h2><div class="chips" id="chips">${chipsHtml()}</div></div><p class="sub" id="gs"></p><div class="tmr" id="tmr"><i></i></div></div>
+    <div><div class="topbar"><span class="hr">${hearts(CONFIG.TRIES - G.attemptNo + 1)}</span><b id="stxt">Score ${G.score}</b></div>
+      <div class="segs">${Array.from({ length: G.total }, (_, i) => `<i class="${i < cur ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>
+      <div class="grow"><h2 class="h t-game" id="gt"></h2></div><p class="sub" id="gs"></p></div>
     <div class="mid">${cabinet(phase)}</div><div></div>`, { scene: true }));
 }
 function setText(title, sub, phase) {
@@ -568,7 +557,7 @@ async function playRound(rd) {
   document.getElementById('sk' + rd.start_pos).classList.add('choc');
   setText('Remember<br>this one', '', 'peek');
   await sleep(CONFIG.PEEK_MS[ix]); if (!live()) return;
-  // 1) the chocolate visibly drops INTO the stocking, then everything holds still for a beat
+  // the chocolate visibly drops INTO the stocking, then everything holds still for a beat
   const hold = document.getElementById('sk' + rd.start_pos), icon = hold.querySelector('.ic-c'), stk = hold.querySelector('.stk');
   hold.classList.add('dropping'); icon.style.animation = 'none';
   setText('Keep your<br>eyes on it', '', 'peek');
@@ -581,32 +570,14 @@ async function playRound(rd) {
   await sleep(1150); if (!live()) return;
   drop.cancel(); hold.classList.remove('choc', 'dropping');
   G.phase = 'shuffle';
-  const n = rd.swaps.length, ms = CONFIG.SWAP_MS[ix];
-  setText('Keep your<br>eyes on it', '', 'shuffle');
+  const ms = CONFIG.SWAP_MS[ix];
   await sleep(CONFIG.PAUSE_MS); if (!live()) return;
-  for (let i = 0; i < n; i++) {
-    if (rd.round_no === 6 && (i === Math.floor(n / 3) || i === Math.floor(n * 2 / 3))) decoy(); // round 6 only: fake-out flashes
+  for (let i = 0; i < rd.swaps.length; i++) {
     await doSwap(rd.swaps[i][0], rd.swaps[i][1], ms); if (!live()) return;
     await sleep(CONFIG.GAP_MS); if (!live()) return;
   }
   G.phase = 'pick';
   setText('Where is the<br>chocolate?', '', 'pick');
-  const pickMs = CONFIG.PICK_MS[ix] || 0;
-  if (pickMs) {                                    // pressure timer in the bonus rounds
-    const bar = document.querySelector('#tmr i'); bar.parentNode.classList.add('on');
-    bar.style.animation = `drain ${pickMs}ms linear forwards`;
-    await sleep(pickMs); if (!live() || G.phase !== 'pick' || G.busy) return;
-    ACT.pick({ dataset: { i: String(G.occ[Math.floor(Math.random() * 3)]) } });
-  }
-}
-
-// Round 6 "decoy": a chocolate flashes over a random stocking for a moment. It is never the real one on purpose.
-function decoy() {
-  const slot = Math.floor(Math.random() * 3), el = document.getElementById('sk' + G.occ[slot]);
-  if (!el) return;
-  const ic = el.querySelector('.ic-c'); ic.style.display = 'block';
-  const an = ic.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 420 });
-  an.finished.catch(() => {}).then(() => { ic.style.display = ''; });
 }
 
 // Two stockings trade places. The one travelling right passes in FRONT (bigger, lower), the one
@@ -653,118 +624,54 @@ ACT.pick = async el => {
     res = await rpc('submit_pick', { _device_token: LS.get('ss_token'), _attempt_id: G.attemptId, _round_no: rno, _pick: slot });
   } catch (e) {
     if (G) G.busy = false;
-    if (/finished|not found/i.test(e.message)) { toast('That play already ended.'); await refreshMe().catch(() => {}); showJoin(); return; }
+    if (/finished|not found|not open/i.test(e.message)) { toast('That play already ended.'); await refreshMe().catch(() => {}); showJoin(); return; }
     toast('Could not send your pick. Tap again.'); return;
   }
   if (!G || G.run !== run) return;
-  G.score = res.score; G.streak = res.streak; S.left = res.attempts_left; G.phase = 'done';
+  G.score = res.score; S.left = res.attempts_left; G.phase = 'done';
   G.last = { final_pos: res.final_pos, picked: res.picked, correct: res.correct, rno, occ: G.occ.slice() };
   if (!res.correct) { showResult(res); return; }
   await celebrate(res, run);
   if (!G || G.run !== run) return;
   if (res.finished) return showResult(res);
-  if (res.gamble) return offerGamble(res);
-  if (res.decision) return offerCashOut(res);
   playRound(res.next_round);
 };
 
-// a correct pick: show where it was, the points, and the streak multiplier popping
+// a correct pick: show where it was and the points
 async function celebrate(res, run) {
   revealCab(res.final_pos, res.picked, true);
   document.getElementById('cab').className = 'cab m-rv';
-  document.getElementById('gt').innerHTML = res.gamble_result === 'won' ? 'Doubled!' : 'Correct!';
-  document.getElementById('gs').textContent = res.gamble_result === 'won'
-    ? `Double or nothing paid off. This play is now at ${res.score} points.`
-    : `+${res.round_points} points${res.streak >= 2 ? ` at ${fmtMult(multOf(res.streak))}` : ''}`;
+  document.getElementById('gt').innerHTML = 'Correct!';
+  document.getElementById('gs').textContent = '';
   document.getElementById('stxt').textContent = 'Score ' + res.score;
-  G.gambleActive = false; updateChips(true);
-  const big = res.gamble_result === 'won' ? '2×' : res.streak >= 2 ? fmtMult(multOf(res.streak)) : '';
   const stage = document.querySelector('.stage');
-  if (big && stage) stage.insertAdjacentHTML('beforeend', `<div class="burst">${FLAME}<b class="h">${big}</b><span>${res.gamble_result === 'won' ? 'POINTS DOUBLED' : 'STREAK ' + res.streak}</span></div>`);
-  else if (stage) stage.insertAdjacentHTML('beforeend', `<div class="burst plus"><b class="h">+${res.round_points}</b></div>`);
+  if (stage) stage.insertAdjacentHTML('beforeend', `<div class="burst plus"><b class="h">+${res.round_points}</b></div>`);
   fit();
-  await sleep(big ? 1900 : 1200);
+  await sleep(1200);
 }
 
-/* ---- the two decisions: points gamble (random, once per play) and chocolate cash-out ---- */
-function choiceScreen(o) {
-  render(shell(`
-    <div><div class="eyebrow">${esc(S.me.name.toUpperCase())} ${hearts(CONFIG.TRIES - G.attemptNo + 1)}</div></div>
-    <div class="mid"><h2 class="h t-win" style="font-size:44px;margin-top:0">${o.title}</h2>
-      
-      <div class="offer"><div><div class="ol">${o.k1}</div><div class="on h">${o.n1}</div></div><div class="oa">→</div><div><div class="ol">${o.k2}</div><div class="on h g">${o.n2}</div></div></div>
-      <div class="say">${o.say}</div></div>
-    <div><button class="btn dbl" data-act="${o.a2}"><span class="spk">🔥</span>${o.l2}<span class="spk">🔥</span></button><button class="btn keep" data-act="${o.a1}">${o.l1}</button></div>`));
-}
 // lives: one heart per play. `left` hearts are full; with lostNow the heart just spent breaks.
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15.5 1.5 12 1.5 7.3A5.3 5.3 0 0 1 12 5a5.3 5.3 0 0 1 10.5 2.3C22.5 12 19 15.5 12 21z"/></svg>';
 function hearts(left, lostNow) {
   return `<span class="hearts" aria-label="${left} of ${CONFIG.TRIES} plays left">${Array.from({ length: CONFIG.TRIES }, (_, i) =>
     `<i class="${i < left ? 'on' : 'off'}${lostNow && i === left ? ' lost' : ''}">${HEART}</i>`).join('')}</span>`;
 }
-function offerGamble(res) {
-  G.phase = 'gamble'; G.offer = res.gamble;
-  choiceScreen({
-    title: 'Double your points?',
-    k1: 'POINTS THIS PLAY', n1: res.gamble.points, k2: 'IF YOU FIND IT', n2: res.gamble.double_to,
-    say: 'Miss and they\'re gone. You in?',
-    a1: 'gkeep', l1: `Keep my ${res.gamble.points} points`, a2: 'gdouble', l2: `Double it · risk ${res.gamble.points}`
-  });
-}
-function offerCashOut(res) {
-  G.phase = 'cashout'; G.offer = res;
-  choiceScreen({
-    title: 'Cash out or double?',
-    k1: 'YOU HAVE', n1: res.banked, k2: 'IF YOU FIND IT', n2: res.next_value,
-    say: `Miss and you lose all ${choc(res.banked)}. Feeling lucky?`,
-    a1: 'cash', l1: `Cash out · ${choc(res.banked)}`, a2: 'double', l2: `Double it · risk ${res.banked}`
-  });
-}
-async function answerGamble(accept, el) {
-  if (!G || el.disabled) return; el.disabled = true;
-  try {
-    const g = await rpc('gamble_choice', { _device_token: LS.get('ss_token'), _attempt_id: G.attemptId, _accept: accept });
-    G.gambleActive = accept; playRound(g.round);
-  } catch (e) { el.disabled = false; toast('Could not send that. Tap again.'); }
-}
-ACT.gkeep = el => answerGamble(false, el);
-ACT.gdouble = el => answerGamble(true, el);
-ACT.double = async el => {
-  if (!G || el.disabled) return; el.disabled = true;
-  try { const g = await rpc('go_double', { _device_token: LS.get('ss_token'), _attempt_id: G.attemptId }); playRound(g.round); }
-  catch (e) { el.disabled = false; toast('Could not send that. Tap again.'); }
-};
-ACT.cash = async el => {
-  if (!G || el.disabled) return; el.disabled = true;
-  try {
-    const res = await rpc('cash_out', { _device_token: LS.get('ss_token'), _attempt_id: G.attemptId });
-    S.left = res.attempts_left; G.score = res.score; G.streak = res.streak; showResult(res);
-  } catch (e) { el.disabled = false; toast('Could not send that. Tap again.'); }
-};
 
 /* ---- result ---- */
 function showResult(res, ctx) {
   ctx = ctx || { name: S.me.name, attemptNo: G.attemptNo, last: G.last };
   S.lastRes = { res, ctx }; S.screen = 'result';
-  const last = ctx.last, rno = last.rno, left = res.attempts_left;
-  const earned = res.chocolates, pity = res.pity === 1, bust = !last.correct && res.rounds_cleared >= CONFIG.TOTAL_ROUNDS;
-  let kind = 'coal', title = 'Coal this time', body;
-  if (res.jackpot) { kind = 'win'; title = 'JACKPOT!'; body = `${earned} chocolates! Find the host NOW.`; }
-  else if (pity) { kind = 'win'; title = 'One for trying'; body = 'Zero in 3 plays? Have one on us.'; }
-  else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = res.earned > earned ? `Nice! But your best is ${choc(res.earned)}, and only your best counts.` : `You earned ${choc(earned)}. Only your best play counts.`; }
-  else if (bust) { title = 'Lost it all'; body = `Ouch. ${choc(res.banked)} gone.`; }
-  else body = '';
-  if (res.stock_cut && earned === 0) title = 'Sack\'s empty';
-  if (res.stock_cut) body = earned > 0 ? `Last crumbs! You only got ${choc(earned)}, the sack ran out.` : 'Sack\'s empty! Points only, but you can still climb the board.';
-  const lines = [`${res.score} points · ${plural(res.rounds_cleared, 'round')}`];
-  if (res.gamble_result === 'lost') lines.push(`Double missed · −${res.gamble_points} points`);
-  if (res.streak >= 2 && left > 0) lines.push(`🔥 ${res.streak} streak · next play ${fmtMult(multOf(res.streak + 1))}`);
-  const again = left < 1 ? '' : kind === 'win' ? `<button class="btn out gap10" data-act="again">Play again · ${triesTxt(left)} left</button>` : `<button class="btn red" data-act="again">Try again · ${triesTxt(left)} left</button>`;
+  const last = ctx.last, left = res.attempts_left, n = res.rounds_cleared;
+  const win = res.chocolates > 0;
+  const title = win ? 'Chocolate!' : n >= 2 ? 'Nice one' : last.correct ? 'Done' : 'Coal!';
+  const body = win ? `You won ${prizeTxt(res.gummies, res.chocolates)}.` : `You won ${prizeTxt(res.gummies, 0)}.`;
+  const best = (res.earned > res.chocolates || res.earned_g > res.gummies) ? `<p class="pts">Your best play counts: ${prizeTxt(res.earned_g, res.earned)}</p>` : '';
+  const again = left < 1 ? '' : win ? `<button class="btn out gap10" data-act="again">Play again</button>` : `<button class="btn red" data-act="again">Try again</button>`;
   render(shell(`
     <div><div class="eyebrow">${esc(ctx.name.toUpperCase())} ${hearts(left, true)}</div></div>
-    <div class="mid">${cabinet('rv')}<h2 class="h ${kind === 'win' ? 't-win' : 't-coal'}${title.length > 14 ? ' long' : ''}">${title}</h2>${body ? `<div class="say">${body}</div>` : ''}${lines.map(l => `<p class="pts">${l}</p>`).join('')}</div>
-    <div>${res.earned > 0 ? `<button class="btn ${kind === 'win' ? 'gold' : 'out'}" data-act="claim">Show my claim</button>` : ''}${again}<div class="linkrow"><button class="lnk" data-act="lb">See leaderboard</button></div></div>`));
-  if (kind === 'win') app.querySelector('.phone').insertAdjacentHTML('afterbegin', '<svg class="confetti" viewBox="0 0 386 300" aria-hidden="true"><use href="#confetti"/></svg>');
+    <div class="mid">${cabinet('rv')}<h2 class="h ${win ? 't-win' : 't-coal'}">${title}</h2><div class="say">${body}</div><p class="pts">${res.score} points</p>${best}</div>
+    <div><button class="btn ${win ? 'gold' : 'out'}" data-act="claim">Show my claim</button>${again}<div class="linkrow"><button class="lnk" data-act="lb">See leaderboard</button></div></div>`));
+  if (win) app.querySelector('.phone').insertAdjacentHTML('afterbegin', '<svg class="confetti" viewBox="0 0 386 300" aria-hidden="true"><use href="#confetti"/></svg>');
   revealCab(last.final_pos, last.picked, last.correct, last.occ);
   fit();
 }
@@ -773,11 +680,12 @@ ACT.again = async () => {
 };
 
 /* ---- leaderboard (player) ---- */
+/* ---- leaderboard (player) ---- */
 async function fetchBoard() {
   const { data, error } = await sb.from('leaderboard').select('*').order('score', { ascending: false }).order('chocolates', { ascending: false }).order('created_at', { ascending: true }).limit(200);
   if (error) throw error; return data || [];
 }
-const pills = r => (r.streak >= 2 ? `<span class="pill s">${fmtMult(multOf(r.streak))}</span>` : '') + (r.chocolates > 0 ? `<span class="pill">WIN${r.chocolates > 1 ? ' ×' + r.chocolates : ''}</span>` : '');
+const pills = r => r.chocolates > 0 ? '<span class="pill">WIN</span>' : '';
 ACT.lb = () => { stopAll(); showLeaderboard(); };
 async function showLeaderboard() {
   S.from = S.screen === 'lb' ? S.from : S.screen; S.screen = 'lb';
@@ -807,10 +715,11 @@ ACT.claim = async () => {
   S.screen = 'claim';
   const draw = async () => {
     const c = await rpc('get_claim', { _device_token: LS.get('ss_token') });
-    S.claim = c; S.wins = c.earned;
-    const big = c.owed > 0
-      ? `<div class="big"><span class="h num">${c.owed}</span><span class="h what">${c.owed === 1 ? 'chocolate' : 'chocolates'}<br>to claim</span></div>`
-      : `<div class="big"><span class="h num sm">${c.earned > 0 ? 'Already claimed' : 'Nothing yet'}</span></div>`;
+    S.claim = c; S.wins = c.earned + c.earned_g;
+    const any = c.owed + c.owed_g > 0;
+    const big = any
+      ? `<div class="prize">${c.owed_g > 0 ? `<div class="pz"><span class="h num">${c.owed_g}</span><span class="h what">${c.owed_g === 1 ? 'gummy' : 'gummies'}</span></div>` : ''}${c.owed > 0 ? `<div class="pz"><span class="h num">${c.owed}</span><span class="h what">chocolate ${c.owed === 1 ? 'bar' : 'bars'}</span></div>` : ''}</div>`
+      : `<div class="big"><span class="h num sm">${c.earned + c.earned_g > 0 ? 'Already claimed' : 'Nothing yet'}</span></div>`;
     const html = shell(`
       <div><div class="eyebrow">YOUR CLAIM</div></div>
       <div class="mid"><div class="ticket"><svg width="96" height="68" viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>${big}
@@ -837,27 +746,6 @@ function qrSvg(text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
   return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#002145"/></svg>`;
 }
-// ---- the sack: how much candy is left, in a fun voice ----
-function sackTier(left, total) {
-  const f = total ? left / total : 0;
-  if (left <= 0) return { k: 'out', hd: `The sack is <b>EMPTY</b>`, sb: 'Points only now. Bragging rights are still live.' };
-  if (left <= Math.max(3, total * .1)) return { k: 'crit', hd: `LAST <b>${left}</b> TREAT${left === 1 ? '' : 'S'}!`, sb: 'Grab one before they vanish. Go go go!' };
-  if (f <= .33) return { k: 'low', hd: `Only <b>${left}</b> treats left`, sb: 'The elves are sweating. Play fast.' };
-  if (f <= .66) return { k: 'mid', hd: `<b>${left}</b> treats left`, sb: 'Sack\'s getting light...' };
-  return { k: 'full', hd: `<b>${left}</b> treats in the sack`, sb: 'Plenty to go around. Come play!' };
-}
-function sackHtml(st) {
-  if (!st) return '';
-  const t = sackTier(st.left, st.total), n = st.total <= 60 ? st.total : 60, lit = st.total <= 60 ? st.left : Math.round(st.left / st.total * 60);
-  return `<div class="sack ${t.k}"><div class="top"><div class="hd h">${t.hd}</div><div class="sb">${t.sb}</div></div>
-    <div class="bar">${Array.from({ length: n }, (_, i) => `<i class="${i < lit ? '' : 'gone'}"></i>`).join('')}</div></div>`;
-}
-async function fetchStock() { try { return await rpc('candy_left', {}); } catch (e) { return null; } }
-function stockChip(st) {
-  if (!st) return '';
-  const t = sackTier(st.left, st.total);
-  return `<div class="stockchip ${t.k === 'crit' || t.k === 'out' ? 'crit' : t.k === 'low' ? 'low' : ''}">🍬 ${st.left <= 0 ? 'Sack empty: points only' : st.left + ' treat' + (st.left === 1 ? '' : 's') + ' left'}</div>`;
-}
 
 function board() {
   document.documentElement.classList.add('bd');
@@ -866,35 +754,26 @@ function board() {
   app.innerHTML = `<div class="board"><div class="snow"></div><div class="lights"></div>
     <header><div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div><h1 class="h">Stocking <span class="gold">Shuffle</span></h1></div>
       <div class="meta"><span class="live"><i></i>Live</span></div></header>
-    <div id="sack"></div>
     <div class="grid"><section class="card"><h2 class="h">Leaderboard</h2><div class="list" id="bl"></div></section>
       <section class="card"><h2 class="h">Live feed</h2><div class="list" id="bf"></div></section>
       <section class="card qrcard"><div class="scan h">Scan to play</div><div class="qr">${qrSvg(url)}</div><div class="u">${esc(shown)}</div></section></div></div>`;
   let seen = null;
   const draw = async () => {
-    const [lb, ev, st] = await Promise.all([
+    const [lb, ev] = await Promise.all([
       fetchBoard(),
-      sb.from('events').select('*').order('id', { ascending: false }).limit(8).then(r => { if (r.error) throw r.error; return r.data || []; }),
-      fetchStock()
+      sb.from('events').select('*').order('id', { ascending: false }).limit(8).then(r => { if (r.error) throw r.error; return r.data || []; })
     ]);
     const bl = document.getElementById('bl'), bf = document.getElementById('bf'); if (!bl) return;
-    const sk = document.getElementById('sack'), sh = sackHtml(st); if (sk && sk.dataset.h !== sh) { sk.dataset.h = sh; sk.innerHTML = sh; }
     bl.innerHTML = lb.slice(0, 8).map((r, i) => `<div class="brow">${rankBadge(i)}<span class="nm">${esc(r.name)}</span>${pills(r)}<span class="sc-n h">${r.score}</span></div>`).join('');
     const ids = ev.map(e => e.id);
     bf.innerHTML = ev.map(e => {
-      const n = esc(e.name), amt = Number(e.amount);
+      const n = esc(e.name);
       const F = {
-        join:        ['', `${n} joined`, ''],
-        clear:       ['', `${n} cleared ${e.rounds} of 3 rounds`, ''],
-        win:         ['choc', `${n} earned ${choc(amt)}`, 'b'],
-        soldout:     ['choc', 'The sack is empty. Points only now!', 'b g'],
-        jackpot:     ['choc', `${n} hit the JACKPOT: ${amt} chocolates`, 'b g'],
-        streak:      ['flame', `${n} is on a ${e.rounds}-round streak · ${fmtMult(amt)} points`, 'b g'],
-        gamble_win:  ['flame', `${n} doubled their points to ${amt}`, 'b g'],
-        gamble_loss: ['', `${n} lost ${amt} points on a double`, 'b r'],
-        bust:        ['', `${n} risked it all and lost ${choc(amt)}`, 'b r']
+        join:  ['', `${n} joined`, ''],
+        clear: ['', `${n} cleared ${e.rounds} of 3 rounds`, ''],
+        win:   ['choc', `${n} won ${prizeTxt(Number(e.rounds), Number(e.amount))}`, 'b']
       }[e.kind] || ['', n, ''];
-      const icon = F[0] === 'choc' ? '<svg viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>' : F[0] === 'flame' ? '<svg viewBox="0 0 24 32" aria-hidden="true"><use href="#flame"/></svg>' : '<span class="sp"></span>';
+      const icon = F[0] === 'choc' ? '<svg viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>' : '<span class="sp"></span>';
       const isNew = seen && !seen.includes(e.id);
       return `<div class="brow frow${isNew ? ' new' : ''}"><span class="tm">${tShort(e.created_at)}</span>${icon}<span class="tx ${F[2]}">${F[1]}</span></div>`;
     }).join('');
@@ -907,71 +786,6 @@ function board() {
 /* =====================================================================
    CHOCOLATE DESK  (#/desk)
    ===================================================================== */
-// ---- Pace advisor (desk only). Learns per-round clear rates and double-or-nothing appetite from what has
-// actually happened, predicts how many more chocolates the rest of the crowd will take, and suggests rules.
-const ADV = (() => {
-  const PRIOR_P = [.90, .78, .60, .38, .24, .10], PRIOR_G = { 3: .7, 4: .5, 5: .35 }, K = 10;
-  const PRESETS = [['Stingy', [0, 0, 1, 1, 1, 2, 3]], ['Tight', [0, 0, 1, 1, 2, 2, 4]], ['Standard', [0, 0, 1, 1, 2, 3, 5]], ['Generous', [0, 0, 1, 2, 3, 4, 5]], ['Party', [0, 0, 2, 2, 3, 4, 5]]];
-  const SCALES = [[1.5, 'Brutal'], [1.25, 'Harder'], [1, 'Normal'], [0.85, 'Easier']];
-  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-  function rates(st, scale) {
-    const f = Math.pow(st.swap_scale / scale, .5);   // observed rates belong to the current difficulty
-    const p = PRIOR_P.map((pr, i) => { const r = st.rounds[i] || { reached: 0, correct: 0 }; return clamp((r.correct + pr * K) / (r.reached + K) * f, .01, .98); });
-    const g = {}; [3, 4, 5].forEach(a => { const d = (st.decisions || []).find(x => x.after === a) || { offered: 0, continued: 0 }; g[a] = (d.continued + PRIOR_G[a] * K) / (d.offered + K); });
-    return { p, g };
-  }
-  function playDist(L, pr) {
-    const d = {}, add = (v, x) => { d[v] = (d[v] || 0) + x; }; let alive = 1;
-    for (let r = 1; r <= 6; r++) {
-      add(r > 3 ? 0 : L[r - 1], alive * (1 - pr.p[r - 1])); alive *= pr.p[r - 1];
-      if (r === 6) { add(L[6], alive); break; }
-      if (r >= 3) { const stop = alive * (1 - pr.g[r]); add(L[r], stop); alive -= stop; }
-    }
-    return d;
-  }
-  function bestOf(d, k) {
-    const vals = Object.keys(d).map(Number).sort((a, b) => a - b), lo = Math.floor(k), hi = Math.ceil(k), w = k - lo;
-    let prev = 0, mean = 0, cum = 0; const out = {};
-    vals.forEach(v => { cum += d[v]; const Fk = (1 - w) * Math.pow(cum, lo) + w * Math.pow(cum, hi); out[v] = Fk - prev; prev = Fk; mean += v * out[v]; });
-    return { dist: out, mean };
-  }
-  const playsPer = st => clamp((st.plays_started + 2.2 * 8) / (st.players + 8), 1, 3);
-  function model(st, L, scale) { return bestOf(playDist(L, rates(st, scale)), playsPer(st)); }
-  // how many chocolates the people still to come will take under (L, scale)
-  function project(st, L, scale) {
-    L = L || st.ladder; scale = scale || st.swap_scale;
-    const cur = model(st, st.ladder, st.swap_scale).mean, m = model(st, L, scale);
-    const obs = st.players >= 5 ? st.owed / st.players : null, w = st.players / (st.players + 12);
-    const calib = obs == null || cur <= 0 ? 1 : 1 + w * (clamp(obs / cur, .5, 1.8) - 1);   // learn from reality
-    const remaining = Math.max(st.expected_players - st.players, 0);
-    const perPlayer = m.mean * calib;
-    return { perPlayer, remaining, additional: perPlayer * remaining, dist: m.dist, calib, observed: obs };
-  }
-  function status(st) {
-    const pj = project(st), left = st.candy_left;
-    let k = 'ok';
-    if (left <= 0) k = 'out';
-    else if (pj.remaining > 0 && pj.additional > left * 1.05) k = 'hot';
-    else if (pj.remaining > 0 && st.players >= Math.max(5, st.expected_players * .3) && pj.additional < left * .55) k = 'cold';
-    return Object.assign({ k, left }, pj);
-  }
-  const dist = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0);
-  const presetIx = L => { let bi = 0, bd = 1e9; PRESETS.forEach(([, P], i) => { const d = dist(P, L); if (d < bd) { bd = d; bi = i; } }); return bi; };
-  const scaleIx = s => { let bi = 0, bd = 1e9; SCALES.forEach(([v], i) => { const d = Math.abs(v - s); if (d < bd) { bd = d; bi = i; } }); return bi; };
-  function suggest(st) {
-    const left = st.candy_left, target = Math.max(left * .85, 0), pi0 = presetIx(st.ladder), si0 = scaleIx(st.swap_scale);
-    let best = null;
-    PRESETS.forEach(([name, L], pi) => SCALES.forEach(([sc, sname], si) => {
-      const pj = project(st, L, sc), same = dist(L, st.ladder) === 0 && sc === st.swap_scale;
-      const cost = Math.abs(pj.additional - target) / Math.max(target, 3) + .1 * (Math.abs(pi - pi0) + Math.abs(si - si0)) + (same ? .02 : 0) + Math.max(pj.additional - left * .95, 0) / Math.max(left, 3) * 1.5;   // running out is the worse mistake
-      if (!best || cost < best.cost) best = { cost, name, L, scale: sc, sname, pj, same };
-    }));
-    return best;
-  }
-  const ladderTxt = L => [2, 3, 4, 5, 6].map(r => `${r}→${L[r]}`).join(' · ');
-  return { PRESETS, SCALES, project, status, suggest, ladderTxt, model, playsPer };
-})();
-
 function deskPw() { try { return sessionStorage.getItem('ss_pw'); } catch (e) { return null; } }
 function desk() {
   if (!deskPw()) return deskLogin();
@@ -1001,35 +815,27 @@ ACT.login = async () => {
 };
 function deskLogout() { try { sessionStorage.removeItem('ss_pw'); } catch (e) {} stopAll(); deskLogin('Session ended. Enter the password again.'); }
 
+
 function deskMain() {
-  S.dq = ''; S.dtab = 'give'; S.draft = null; S.dirty = false; S.stats = null; S.modal = false;
+  S.dq = '';
   render(shell(`
-    <div><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h t-desk">Chocolate desk</h2><span class="live"><i></i>Live</span></div>
-      <div class="dtabs"><button class="on" data-act="dtab" data-t="give">Give</button><button data-act="dtab" data-t="state" id="tabstate">Game state</button></div>
+    <div><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h t-desk">Prize desk</h2><span class="live"><i></i>Live</span></div>
       <div id="gvhead"><div class="owedline" id="tot"></div>
       <label class="lbl" for="q" style="margin-top:14px">Check a claim</label>
       <input class="inp search" id="q" type="text" placeholder="Name or claim code" autocomplete="off" autocapitalize="off" spellcheck="false" data-input="dq"></div></div>
     <div class="dlist" id="dbody" style="margin-top:2px"></div>
     <div id="dfoot"></div>`, { fixed: true }));
   deskRefresh();
-  watch(deskTick, 4000);
+  watch(deskRefresh, 4000);
 }
 let dqT = 0;
 ACT.dq = el => { S.dq = el.value; clearTimeout(dqT); dqT = setTimeout(deskRefresh, 220); };
 ACT.dback = () => { const q = document.getElementById('q'); q.value = ''; S.dq = ''; deskRefresh(); };
 ACT.dopen = el => { const q = document.getElementById('q'); q.value = el.dataset.code; S.dq = q.value; deskRefresh(); };
 
+const giveBtn = (r, big) => `<button class="${big ? 'btn' : 'give'}"${big ? ' style="margin-top:12px;background:var(--green);color:#fff"' : ''} data-act="give" data-code="${esc(r.claim_code)}" data-bars="${r.owed}" data-gum="${r.owed_g}">Give</button>`;
 let dBusy = false;
-async function deskTick() { await deskRefresh(); await deskReview(); }
-ACT.dtab = el => {
-  S.dtab = el.dataset.t;
-  document.querySelectorAll('.dtabs button').forEach(b => b.classList.toggle('on', b === el));
-  document.getElementById('gvhead').style.display = S.dtab === 'give' ? '' : 'none';
-  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot'); body.dataset.h = ''; foot.dataset.h = ''; body.innerHTML = ''; foot.innerHTML = '';
-  deskRefresh();
-};
 async function deskRefresh() {
-  if (S.dtab === 'state') return stateRefresh();
   if (dBusy) return; dBusy = true;
   const body = document.getElementById('dbody'), foot = document.getElementById('dfoot'), tot = document.getElementById('tot');
   if (!body) { dBusy = false; return; }
@@ -1037,29 +843,28 @@ async function deskRefresh() {
   try {
     let html = '', f = '';
     if (!q) {
-      const [list, st] = await Promise.all([rpc('host_list_owed', { _pw: pw }), rpc('host_get_settings', { _pw: pw })]);
-      const n = list.reduce((a, r) => a + r.owed, 0);
-      tot.style.display = ''; tot.textContent = `${plural(n, 'chocolate')} to give`;
-      const on = !!st.jackpot_enabled;
+      const list = await rpc('host_list_owed', { _pw: pw });
+      tot.style.display = ''; tot.textContent = list.length === 1 ? '1 person to serve' : `${list.length} people to serve`;
       f = `<button class="btn out" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="export">Export student CSV</button>`;
-      html = list.length ? list.map(r => `<div class="drow"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)} · won ${tShort(r.latest_win_at)}</span></div><button class="give" data-act="give" data-code="${esc(r.claim_code)}" data-qty="${r.owed}">Give ${r.owed}</button></div>`).join('') : '<div class="empty">Nobody is owed a chocolate right now.</div>';
+      html = list.length ? list.map(r => `<div class="drow"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)} · ${tShort(r.latest_win_at)}</span><span class="pz2">${prizeTxt(r.owed_g, r.owed)}</span></div>${giveBtn(r)}</div>`).join('') : '<div class="empty">Nobody is waiting for a prize right now.</div>';
     } else {
       const res = await rpc('host_lookup', { _pw: pw, _query: q });
       tot.style.display = 'none';
       if (!res.length) html = '<div class="empty">No player matches that name or code.</div>';
       else if (res.length === 1) {
         const r = res[0], gv = r.gives || [], last = gv[gv.length - 1];
-        const recs = !gv.length ? '0 given' : gv.length === 1 ? `${r.given} given at ${tFull(last.at)}` : `${r.given} given, last at ${tFull(last.at)}`;
-        const kind = r.earned < 1 ? 'n' : r.owed > 0 ? 'g' : 'r';
+        const owedAny = r.owed + r.owed_g > 0, earnedAny = r.earned + r.earned_g > 0;
+        const recs = !gv.length ? 'nothing given' : `${prizeTxt(r.given_g, r.given)} · ${tFull(last.at)}`;
+        const kind = !earnedAny ? 'n' : owedAny ? 'g' : 'r';
         const pill = { n: 'NOTHING EARNED', g: 'READY TO GIVE', r: 'ALREADY CLAIMED' }[kind];
-        const verdict = { n: 'No chocolate on record. Do not give one.', g: `Still owed ${plural(r.owed, 'chocolate')}.`, r: 'Already used. Do not give another chocolate.' }[kind];
+        const verdict = { n: 'No prize on record. Do not give anything.', g: `Still owed ${prizeTxt(r.owed_g, r.owed)}.`, r: 'Already used. Do not give anything else.' }[kind];
         html = `<div style="display:flex;flex-direction:column;justify-content:center;min-height:100%"><div class="dcard ${kind}"><span class="pl">${pill}</span>
-          <div class="h dn">${esc(r.name)}</div><div class="dm">${esc(r.claim_code)}${r.latest_win_at ? ' · won ' + tFull(r.latest_win_at) : ''}</div>
-          <div class="dr"><div><span>Their screenshot says</span><span>${r.earned < 1 ? 'nothing' : plural(r.earned, 'chocolate')}</span></div><div><span>Records say</span><span>${recs}</span></div></div></div>
-          <p class="verdict">${verdict}</p>${kind === 'g' ? `<button class="btn" style="margin-top:12px;background:var(--green);color:#fff" data-act="give" data-code="${esc(r.claim_code)}" data-qty="${r.owed}">Give ${r.owed}</button>` : ''}</div>`;
+          <div class="h dn">${esc(r.name)}</div><div class="dm">${esc(r.claim_code)}${r.latest_win_at ? ' · ' + tFull(r.latest_win_at) : ''}</div>
+          <div class="dr"><div><span>Their screen says</span><span>${earnedAny ? prizeTxt(r.earned_g, r.earned) : 'nothing'}</span></div><div><span>Records say</span><span>${recs}</span></div></div></div>
+          <p class="verdict">${verdict}</p>${kind === 'g' ? giveBtn(r, true) : ''}</div>`;
         f = '<button class="btn out" style="margin-top:14px" data-act="dback">Back to list</button>';
       } else {
-        html = res.map(r => `<div class="drow" data-act="dopen" data-code="${esc(r.claim_code)}" style="cursor:pointer"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)}${r.latest_win_at ? ' · won ' + tShort(r.latest_win_at) : ''}</span></div>${r.earned < 1 ? '<span class="chip">NONE</span>' : r.owed > 0 ? `<button class="give" data-act="give" data-code="${esc(r.claim_code)}" data-qty="${r.owed}">Give ${r.owed}</button>` : '<span class="chip r">CLAIMED</span>'}</div>`).join('');
+        html = res.map(r => `<div class="drow" data-act="dopen" data-code="${esc(r.claim_code)}" style="cursor:pointer"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)}${r.latest_win_at ? ' · ' + tShort(r.latest_win_at) : ''}</span>${r.owed + r.owed_g > 0 ? `<span class="pz2">${prizeTxt(r.owed_g, r.owed)}</span>` : ''}</div>${r.earned + r.earned_g < 1 ? '<span class="chip">NONE</span>' : r.owed + r.owed_g > 0 ? giveBtn(r) : '<span class="chip r">CLAIMED</span>'}</div>`).join('');
         f = '<button class="btn out" style="margin-top:14px" data-act="dback">Back to list</button>';
       }
     }
@@ -1071,115 +876,14 @@ async function deskRefresh() {
   }
   dBusy = false;
 }
-/* ---------------- game state tab + re-calibration ---------------- */
-const f1 = x => (Math.round(x * 10) / 10).toString(), f2 = x => (Math.round(x * 100) / 100).toString();
-const draftFrom = st => ({ ladder: st.ladder.slice(), swap_scale: Number(st.swap_scale), candy_budget: st.candy_budget, expected_players: st.expected_players, review_every: st.review_every });
-const SC_NAME = v => (ADV.SCALES.find(([x]) => x === Number(v)) || [0, 'Custom'])[1];
-function stWith(d) { return Object.assign({}, S.stats, { candy_budget: d.candy_budget, candy_left: Math.max(d.candy_budget - S.stats.owed, 0), expected_players: d.expected_players }); }
-function advice(st) {
-  const s = ADV.status(st), n = Math.round(s.additional);
-  const burn = st.players ? `${f2(st.owed / st.players)} per player so far` : 'no players yet';
-  return { s, burn, text: {
-    ok: `On track. The ${s.remaining} players still to come should take about <b>${n}</b>, and you have <b>${st.candy_left}</b> left.`,
-    hot: `Running hot. The ${s.remaining} players still to come will likely take about <b>${n}</b>, but only <b>${st.candy_left}</b> are left.`,
-    cold: `Too strict. The ${s.remaining} players still to come will likely take only about <b>${n}</b>, which leaves roughly <b>${Math.max(st.candy_left - n, 0)}</b> unused.`,
-    out: 'The bag is empty. Winners get points only until you add more.' }[s.k] };
-}
-function diffTable(from, to) {
-  const rows = [2, 3, 4, 5, 6].map(r => `<span>${r} rounds cleared</span><span>${from.ladder[r]}</span><span class="${from.ladder[r] !== to.ladder[r] ? 'ch' : ''}">${to.ladder[r]}</span>`);
-  rows.push(`<span>Difficulty</span><span>${SC_NAME(from.swap_scale)}</span><span class="${Number(from.swap_scale) !== Number(to.swap_scale) ? 'ch' : ''}">${SC_NAME(to.swap_scale)}</span>`);
-  if (from.candy_budget !== to.candy_budget) rows.push(`<span>Bag size</span><span>${from.candy_budget}</span><span class="ch">${to.candy_budget}</span>`);
-  if (from.expected_players !== to.expected_players) rows.push(`<span>Expected players</span><span>${from.expected_players}</span><span class="ch">${to.expected_players}</span>`);
-  return `<div class="diff"><span class="h"></span><span class="h">NOW</span><span class="h">NEW</span>${rows.join('')}</div>`;
-}
-function openModal(html) {
-  closeModal(); S.modal = true;
-  const ph = app.querySelector('.phone'); if (!ph) return;
-  ph.insertAdjacentHTML('beforeend', `<div class="modal" id="dmodal"><div class="mcard">${html}</div></div>`);
-}
-function closeModal() { const m = document.getElementById('dmodal'); if (m) m.remove(); S.modal = false; }
-ACT.mclose = () => closeModal();
-function previewModal(to, title) {
-  const st = S.stats, from = draftFrom(st), pjNow = ADV.project(stWith(from)), pjNew = ADV.project(stWith(to), to.ladder, to.swap_scale), left = Math.max(to.candy_budget - st.owed, 0);
-  S.pending = to;
-  openModal(`<h2 class="h" style="color:var(--gold)">${title || 'Preview'}</h2>${diffTable(from, to)}
-    <p>Expected for the rest of the night: <b>${Math.round(pjNow.additional)}</b> → <b>${Math.round(pjNew.additional)}</b> chocolates, with <b>${left}</b> left.</p>
-    <button class="btn gold" data-act="maccept" style="margin-top:12px">Accept</button><button class="btn out" data-act="mback" style="margin-top:10px">Back</button>`);
-}
-ACT.mback = () => { closeModal(); if (S.dtab === 'state') renderState(true); };
-ACT.maccept = async el => {
-  const d = S.pending; if (!d) return; el.disabled = true;
-  try {
-    await rpc('host_set_rules', { _pw: deskPw(), _ladder: d.ladder, _swap_scale: d.swap_scale, _budget: d.candy_budget, _expected: d.expected_players, _review_every: d.review_every });
-    toast('New rules are live'); S.dirty = false; S.pending = null; closeModal(); await stateRefresh(true); S.stats = await rpc('host_game_stats', { _pw: deskPw() });
-  } catch (e) { if (/password/i.test(e.message)) return deskLogout(); el.disabled = false; toast('Could not save. Try again.'); }
-};
-function sugDraft(sg) { const d = draftFrom(S.stats); d.ladder = sg.L.slice(); d.swap_scale = sg.scale; return d; }
-async function deskReview() {
-  if (S.modal || !deskPw()) return;
-  let st; try { st = await rpc('host_game_stats', { _pw: deskPw() }); } catch (e) { if (/password/i.test(e.message)) deskLogout(); return; }
-  S.stats = st;
-  const dot = document.getElementById('tabstate');
-  if (st.owed - st.last_review_owed < st.review_every || st.players < 5) { if (dot) dot.querySelector('.dot')?.remove(); return; }
-  const a = advice(st);
-  if (a.s.k === 'ok' || a.s.k === 'out') { try { await rpc('host_snooze_review', { _pw: deskPw() }); } catch (e) {} return; }   // fine as it is: check again after the next batch
-  const sg = ADV.suggest(st);
-  S.sug = sg;
-  openModal(`<h2 class="h" style="color:${a.s.k === 'hot' ? '#FF8A8A' : 'var(--sky)'}">${a.s.k === 'hot' ? 'Heads up: running hot' : "Hey, you're being too strict"}</h2>
-    <p>${a.text}</p><p>Burn rate: <b>${a.burn}</b>.</p>
-    <p>Suggested: <b>${sg.name}</b> payouts, <b>${sg.sname}</b> difficulty. That lands near <b>${Math.round(sg.pj.additional)}</b> more.${sg.pj.additional > st.candy_left * 1.05 ? ' Even that is more than you have left, so think about more candy.' : ''}</p>
-    <button class="btn gold" data-act="mshow" style="margin-top:12px">Show me</button><button class="btn out" data-act="msnooze" style="margin-top:10px">Not now</button>`);
-}
-ACT.mshow = () => { previewModal(sugDraft(S.sug), 'Suggested change'); };
-ACT.msnooze = async () => { closeModal(); try { await rpc('host_snooze_review', { _pw: deskPw() }); } catch (e) {} };
-
-async function stateRefresh(force) {
-  const body = document.getElementById('dbody'); if (!body || S.dtab !== 'state') return;
-  if (S.dirty && !force) return;
-  try { S.stats = await rpc('host_game_stats', { _pw: deskPw() }); } catch (e) { if (/password/i.test(e.message)) deskLogout(); return; }
-  if (!S.dirty) S.draft = draftFrom(S.stats);
-  renderState();
-}
-function renderState(force) {
-  const body = document.getElementById('dbody'), st = S.stats, d = S.draft; if (!body || !st || !d || S.dtab !== 'state') return;
-  const a = advice(st), s = a.s, pj = ADV.project(stWith(d), d.ladder, d.swap_scale), dLeft = Math.max(d.candy_budget - st.owed, 0);
-  const pill = { ok: 'ON TRACK', hot: 'RUNNING HOT', cold: 'TOO STRICT', out: 'BAG EMPTY' }[s.k];
-  const pct = st.candy_budget ? Math.round(st.candy_left / st.candy_budget * 100) : 0;
-  const rr = st.rounds.map((r, i) => `<div class="rr"><span>Round ${i + 1}</span><div class="gbar"><i style="width:${r.reached ? Math.round(r.correct / r.reached * 100) : 0}%"></i></div><span>${r.reached ? Math.round(r.correct / r.reached * 100) + '%' : '–'} of ${r.reached}</span></div>`).join('');
-  const lad = [2, 3, 4, 5, 6].map(r => {
-    const lo = d.ladder[r - 1], hi = r === 6 ? 5 : d.ladder[r + 1];
-    return `<div class="lv"><span>${r} rounds cleared</span><button class="st" data-act="lvl" data-r="${r}" data-d="-1" ${d.ladder[r] <= lo ? 'disabled' : ''}>−</button><b>${d.ladder[r]}</b><button class="st" data-act="lvl" data-r="${r}" data-d="1" ${d.ladder[r] >= hi ? 'disabled' : ''}>+</button></div>`;
-  }).join('');
-  const step = (label, k, delta, min, max, sub) => `<div class="lv"><span>${label}${sub ? `<br><small style="color:var(--txt)">${sub}</small>` : ''}</span><button class="st" data-act="num" data-k="${k}" data-d="${-delta}" ${d[k] <= min ? 'disabled' : ''}>−</button><b style="min-width:44px">${d[k]}</b><button class="st" data-act="num" data-k="${k}" data-d="${delta}" ${d[k] >= max ? 'disabled' : ''}>+</button></div>`;
-  const on = !!st.jackpot_enabled, html = `<div class="gs">
-    <div class="gcard"><span class="gpill ${s.k}">${pill}</span><p class="gp" style="margin-top:10px">${a.text}</p>
-      <div class="gbar"><i style="width:${pct}%"></i></div><p class="gp"><b>${st.candy_left}</b> of ${st.candy_budget} left · burn rate <b>${a.burn}</b></p>
-      ${s.k === 'hot' || s.k === 'cold' ? '<button class="btn gold" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="sugg">See suggested fix</button>' : '<button class="btn out" style="margin-top:10px;height:42px;line-height:38px;font-size:14px" data-act="sugg">Suggest best settings anyway</button>'}</div>
-    <div class="gcard"><div class="gnums"><div><b>${st.players}</b><span>players</span></div><div><b>${st.plays}</b><span>plays done</span></div><div><b>${st.owed}</b><span>chocolates out (${st.given} handed over)</span></div></div></div>
-    <div class="gcard"><h3>How often people find it</h3>${rr}</div>
-    <div class="gcard"><h3>Levers</h3><p class="gp" style="margin-top:0">Chocolates paid for the best play, by rounds cleared</p>${lad}
-      <p class="gp" style="margin-top:12px">Difficulty (swaps per round)</p><div class="seg">${ADV.SCALES.map(([v, n]) => `<button data-act="scl" data-v="${v}" class="${Number(d.swap_scale) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div style="margin-top:6px">${step('Bag size', 'candy_budget', 5, 0, 1000, 'pieces in total')}${step('Players expected', 'expected_players', 5, 1, 1000)}${step('Review every', 'review_every', 2, 1, 100, 'chocolates handed out')}</div>
-      <p class="gp" style="margin-top:12px">With these: about <b>${Math.round(pj.additional)}</b> more chocolates for the ${pj.remaining} still to come, <b>${dLeft}</b> left.</p>
-      <button class="btn gold" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="prev" ${S.dirty ? '' : 'disabled'}>Preview &amp; apply</button>
-      ${S.dirty ? '<button class="btn out" style="margin-top:8px;height:40px;line-height:36px;font-size:14px" data-act="dreset">Reset changes</button>' : ''}</div>
-    <div class="kill"><div><b>Jackpot prize</b><span>${on ? 'Rare 10-chocolate win is ON' : 'OFF. The most anyone can win is 5'}</span></div><button class="tog ${on ? 'on' : 'off'}" data-act="jackpot" data-on="${on ? 1 : 0}">${on ? 'ON' : 'OFF'}</button></div></div>`;
-  if (force || body.dataset.h !== html) { const sc = body.scrollTop; body.dataset.h = html; body.innerHTML = html; body.scrollTop = sc; }
-}
-ACT.lvl = el => { const r = +el.dataset.r; S.draft.ladder[r] += +el.dataset.d; S.dirty = true; renderState(); };
-ACT.num = el => { const k = el.dataset.k; S.draft[k] += +el.dataset.d; S.dirty = true; renderState(); };
-ACT.scl = el => { S.draft.swap_scale = +el.dataset.v; S.dirty = true; renderState(); };
-ACT.dreset = () => { S.dirty = false; S.draft = draftFrom(S.stats); renderState(); };
-ACT.sugg = () => { const sg = ADV.suggest(S.stats); S.sug = sg; previewModal(sugDraft(sg), 'Suggested change'); };
-ACT.prev = () => previewModal(S.draft, 'Apply these changes?');
 
 const csvCell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 ACT.export = async el => {
   el.disabled = true;
   try {
     const rows = await rpc('host_export', { _pw: deskPw() });
-    const head = ['student_number', 'name', 'claim_code', 'plays', 'points', 'chocolates_earned', 'chocolates_given', 'joined_at'];
-    const csv = '\ufeff' + [head.join(',')].concat(rows.map(r => head.map(h => csvCell(h === 'joined_at' ? new Date(r[h]).toISOString() : r[h])).join(','))).join('\r\n');
+    const head = ['student_number', 'name', 'claim_code', 'plays', 'points', 'gummies_earned', 'gummies_given', 'chocolates_earned', 'chocolates_given', 'joined_at'];
+    const csv = '﻿' + [head.join(',')].concat(rows.map(r => head.map(h => csvCell(h === 'joined_at' ? new Date(r[h]).toISOString() : r[h])).join(','))).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'stocking-shuffle-' + new Date().toISOString().slice(0, 10) + '.csv';
@@ -1188,29 +892,16 @@ ACT.export = async el => {
   } catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Export failed. Try again.'); }
   el.disabled = false;
 };
-ACT.bag = async el => {
-  const v = prompt('How many pieces are in the bag in total?', el.dataset.n); if (v === null) return;
-  const n = parseInt(v, 10); if (!(n >= 0 && n <= 1000)) return toast('Enter a number from 0 to 1000');
-  try { await rpc('host_set_candy', { _pw: deskPw(), _total: n }); toast('Bag set to ' + n); document.getElementById('dfoot').dataset.h = ''; deskRefresh(); }
-  catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Could not change that. Try again.'); }
-};
-ACT.jackpot = async el => {
-  const turnOn = el.dataset.on !== '1';
-  if (turnOn && !confirm('Turn the rare 10-chocolate jackpot back ON?')) return;
-  el.disabled = true;
-  try { await rpc('host_set_jackpot', { _pw: deskPw(), _enabled: turnOn }); toast(turnOn ? 'Jackpot is ON' : 'Jackpot is OFF'); }
-  catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Could not change that. Try again.'); }
-  document.getElementById('dfoot').dataset.h = ''; S.dtab === 'state' ? stateRefresh(true) : deskRefresh();
-};
 ACT.give = async (el, ev) => {
   if (ev) ev.stopPropagation();
   el.disabled = true;
+  const bars = +el.dataset.bars, gum_ = +el.dataset.gum;
   try {
-    await rpc('host_give', { _pw: deskPw(), _claim_code: el.dataset.code, _qty: +el.dataset.qty });
-    toast(`Gave ${plural(+el.dataset.qty, 'chocolate')}`);
+    await rpc('host_give', { _pw: deskPw(), _claim_code: el.dataset.code, _bars: bars, _gummies: gum_ });
+    toast(`Gave ${prizeTxt(gum_, bars)}`);
   } catch (e) {
     if (/password/i.test(e.message)) return deskLogout();
-    toast(/already claimed/i.test(e.message) ? 'Already claimed. Do not give another.' : 'Could not record that. Try again.');
+    toast(/already claimed|more than|owed/i.test(e.message) ? 'Already claimed. Do not give another.' : 'Could not record that. Try again.');
   }
   deskRefresh();
 };

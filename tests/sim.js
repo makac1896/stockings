@@ -1,25 +1,9 @@
-// Monte Carlo of how many chocolates a player ends up with under the rules in schema.sql.
-// The two arrays below are ASSUMPTIONS about people, not facts: tweak them and re-run.
+// Monte Carlo of how many prizes ~50 players take under the core rules. P_CLEAR is an ASSUMPTION about people.
 //   node tests/sim.js
-const P_CLEAR = [0.90, 0.78, 0.60, 0.38, 0.24, 0.15]; // chance a typical player finds the chocolate in round 1..6
-const P_GREED = { 3: 0.70, 4: 0.50, 5: 0.35 };        // chance they risk it instead of cashing out after clearing round 3, 4, 5
-const LADDER = [0, 0, 1, 1, 2, 3, 5], CAP = 5, PLAYS = 3, JACKPOT = 0.0001, JACKPOT_ON = true, N = 400000;
-
-function play() {                                       // returns chocolates banked in one play
-  let c = 0;
-  for (let r = 1; r <= 6; r++) {
-    if (Math.random() >= P_CLEAR[r - 1]) return c >= 3 ? 0 : LADDER[c];    // miss: bonus rounds lose everything
-    c = r;
-    if (r === 6) return JACKPOT_ON && Math.random() < JACKPOT ? 10 : 5;
-    if (r >= 3 && Math.random() >= P_GREED[r]) return LADDER[c];            // cash out
-  }
-}
-const hist = {}; let total = 0;
-for (let i = 0; i < N; i++) {
-  let sum = 0;
-  for (let k = 0; k < PLAYS; k++) { const g = play(); sum = g === 10 ? 10 : Math.max(sum, Math.min(CAP, g)); if (sum === 10) break; }
-    hist[sum] = (hist[sum] || 0) + 1; total += sum;
-}
-console.log(`chocolates per player (${N} simulated players, ${PLAYS} plays each)`);
-Object.keys(hist).map(Number).sort((a, b) => a - b).forEach(k => console.log(String(k).padStart(2), (hist[k] / N * 100).toFixed(2).padStart(6) + '%  ' + '#'.repeat(Math.round(hist[k] / N * 80))));
-console.log('average per player:', (total / N).toFixed(2), '   so 100 players need about', Math.round(total / N * 100), 'chocolates');
+const P_CLEAR = [0.85, 0.65, 0.45];   // chance a typical player finds the chocolate in round 1..3
+const GUM = [1, 1, 2, 2], BAR = [0, 0, 0, 1], PLAYS = 3, N = 200000, PLAYERS = 50;
+const play = () => { let c = 0; while (c < 3 && Math.random() < P_CLEAR[c]) c++; return c; };
+let g = 0, b = 0;
+for (let i = 0; i < N; i++) { let best = 0; for (let k = 0; k < PLAYS; k++) best = Math.max(best, play()); g += GUM[best]; b += BAR[best]; }
+console.log(`per player: ${(g / N).toFixed(2)} gummies, ${(b / N).toFixed(2)} bars`);
+console.log(`${PLAYERS} players: about ${Math.round(g / N * PLAYERS)} gummies (stock 100), ${Math.round(b / N * PLAYERS)} bars (stock 18)`);
