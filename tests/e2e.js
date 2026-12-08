@@ -168,6 +168,12 @@ async function play(page, name, plan, tag, vpLabel) {
     await shot(v, `vp-${w}`); await V.c.close();
   }
 
+  // ---- wrong database version must show a clear screen, never freeze ----
+  psql("alter function game_version() rename to game_version_x");
+  const W = await mk({ width: 390, height: 844 }); await W.p.goto(BASE + '/'); await W.p.waitForSelector('text=needs an update', { timeout: 8000 }).catch(() => {});
+  check('version mismatch: shows update screen, not a frozen game', /needs an\s*update/i.test(await W.p.innerText('body')));
+  psql("alter function game_version_x() rename to game_version");
+
   check('no JS or console errors', errs.length === 0, errs.join(' | '));
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

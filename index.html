@@ -461,10 +461,16 @@ const bar = n => n === 1 ? 'a chocolate bar' : n + ' chocolate bars';
 // "2 gummies + a chocolate bar"
 const prizeTxt = (g, b) => [g > 0 ? gum(g) : '', b > 0 ? bar(b) : ''].filter(Boolean).join(' + ') || 'nothing yet';
 
+const GAME_VERSION = 'core-1';   // must match game_version() in schema.sql
+async function versionOk() { try { return (await rpc('game_version', {})) === GAME_VERSION; } catch (e) { return false; } }
+function showStale() {
+  render(shell(`<div></div><div class="mid"><div class="eyebrow">ALMOST READY</div><h1 class="h t-login">Game needs an <span class="gold">update</span></h1><p class="lead">The host needs to run the latest schema.sql in Supabase. Then reload this page.</p></div><div></div>`, { scene: true }));
+}
 async function player() {
   S = { me: null, left: CONFIG.TRIES, wins: 0, prev: 'join' };
   const token = LS.get('ss_token');
   render(shell('<div class="mid"></div>', { scene: true }));
+  if (!(await versionOk())) return showStale();
   if (token) {
     try {
       S.me = await rpc('join_game', { _name: LS.get('ss_name') || '', _student_number: '', _device_token: token });
@@ -634,6 +640,7 @@ ACT.pick = async el => {
   await celebrate(res, run);
   if (!G || G.run !== run) return;
   if (res.finished) return showResult(res);
+  if (!res.next_round) { showStale(); return; }
   playRound(res.next_round);
 };
 

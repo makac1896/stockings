@@ -278,6 +278,10 @@ begin
     'attempts_left', greatest(cfg_max_attempts() - (select count(*) from attempts where player_id = p.id), 0));
 end $$;
 
+
+-- ---------------------------------------------------------------- version probe (the page refuses to run against a different version)
+create or replace function game_version() returns text language sql immutable as $$ select 'core-1' $$;
+
 -- ---------------------------------------------------------------- player functions
 create or replace function join_game(_name text, _student_number text, _device_token text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -491,7 +495,8 @@ grant select on attempts, events, leaderboard to anon, authenticated;
 grant execute on function
   join_game(text, text, text), attempts_left(text), start_attempt(text),
   submit_pick(text, uuid, int, int), get_claim(text),
-  host_list_owed(text), host_lookup(text, text), host_give(text, text, int, int), host_export(text)
+  host_list_owed(text), host_lookup(text, text), host_give(text, text, int, int), host_export(text),
+  game_version()
   to anon, authenticated;
 
 -- ---------------------------------------------------------------- realtime
