@@ -32,8 +32,8 @@ async function play(p, picks) {
   execSync('psql -h /tmp -p 54329 -U postgres -X -q -v ON_ERROR_STOP=1 -f ' + __dirname + '/../schema.sql >/dev/null 2>&1');
   await su("select set_host_password($1)", [HP]);
   const cfg = async f => (await su(`select ${f}() as v`))[0].v;
-  check('rules: swaps [6,12,30]', JSON.stringify(await cfg('cfg_swaps')) === '[6,12,30]');
-  check('rules: points [100,200,400]', JSON.stringify(await cfg('cfg_base_points')) === '[100,200,400]');
+  check('rules: swaps [6,12,36,60]', JSON.stringify(await cfg('cfg_swaps')) === '[6,12,36,60]');
+  check('rules: points [100,200,400,800]', JSON.stringify(await cfg('cfg_base_points')) === '[100,200,400,800]');
 
   // ---- anon lockdown ----
   check('anon cannot read players', await fails(asAnon('select * from players')));
@@ -58,10 +58,11 @@ async function play(p, picks) {
   let r = await play(A, [false]);
   check('0 rounds: 1 gummy, 0 bars, 0 points', r.last.gummies === 1 && r.last.chocolates === 0 && r.last.score === 0 && r.last.finished, JSON.stringify(r.last));
   check('wrong pick never reports correct', r.last.correct === false);
-  r = await play(A, [true, false]);
-  check('1 round: 1 gummy, 100 points', r.last.gummies === 1 && r.last.chocolates === 0 && r.last.score === 100, JSON.stringify(r.last));
-  r = await play(A, [true, true, true]);
-  check('3 rounds: 1 bar and NO gummies, 700 points', r.last.gummies === 0 && r.last.chocolates === 1 && r.last.score === 700, JSON.stringify(r.last));
+  { const X = await mk('Xan'); const rx = await play(X, [true, false]); check('1 round: 1 gummy, 100 points', rx.last.gummies === 1 && rx.last.chocolates === 0 && rx.last.score === 100, JSON.stringify(rx.last)); }
+  r = await play(A, [true, true, true, false]);
+  check('3 rounds then a miss: 3 gummies, no bar, 700 points', r.last.gummies === 3 && r.last.chocolates === 0 && r.last.score === 700, JSON.stringify(r.last));
+  r = await play(A, [true, true, true, true]);
+  check('4 rounds: 1 bar and NO gummies, 1500 points', r.last.gummies === 0 && r.last.chocolates === 1 && r.last.score === 1500, JSON.stringify(r.last));
   check('no more plays after 3', await fails(anon('start_attempt', [A.t]), /no attempts/));
   let c = await get(A);
   check('claim: a bar, no gummies (or, not and)', c.owed === 1 && c.owed_g === 0 && c.earned === 1 && c.earned_g === 0, JSON.stringify(c));
@@ -77,11 +78,11 @@ async function play(p, picks) {
   // gummies first, then a bar later: the bar replaces the gummies (or, never both)
   const U = await mk('Uma'); await play(U, [true, true, false]); c = await get(U);
   check('Uma after a 2-round play: 2 gummies', c.owed_g === 2 && c.owed === 0, JSON.stringify(c));
-  await play(U, [true, true, true]); c = await get(U);
-  check('Uma after a 3-round play: 1 bar and 0 gummies', c.owed === 1 && c.owed_g === 0, JSON.stringify(c));
+  await play(U, [true, true, true, true]); c = await get(U);
+  check('Uma after a 4-round play: 1 bar and 0 gummies', c.owed === 1 && c.owed_g === 0, JSON.stringify(c));
   await play(U, [false]); c = await get(U);
   check('Uma after a later miss: still 1 bar, 0 gummies', c.owed === 1 && c.owed_g === 0, JSON.stringify(c));
-  check('game_version is core-2', (await anon('game_version')) === 'core-2');
+  check('game_version is core-3', (await anon('game_version')) === 'core-3');
 
   // ---- pick integrity ----
   const E = await mk('Eve'); const s = await anon('start_attempt', [E.t]);
@@ -99,8 +100,8 @@ async function play(p, picks) {
   // ---- stock caps (server side, silent) ----
   await su("update game_settings set bar_budget=1");
   const F = await mk('Fay'), G = await mk('Gus');
-  await play(F, [true, true, true]); r = await play(G, [true, true, true]);
-  check('bar stock out: 3-round winner falls back to 2 gummies, no bar', r.last.chocolates === 0 && r.last.gummies === 2, JSON.stringify(r.last));
+  await play(F, [true, true, true, true]); r = await play(G, [true, true, true, true]);
+  check('bar stock out: 4-round winner falls back to 3 gummies, no bar', r.last.chocolates === 0 && r.last.gummies === 3, JSON.stringify(r.last));
   await su("update game_settings set bar_budget=18, gummy_budget=0");
   const H = await mk('Hal'); r = await play(H, [false]);
   check('gummy stock 0: no gummies, no crash', r.last.gummies === 0 && r.last.finished, JSON.stringify(r.last));

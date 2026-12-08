@@ -25,10 +25,10 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------- game rules
-create or replace function cfg_swaps()          returns int[] language sql immutable as $$ select array[6, 12, 30] $$;
-create or replace function cfg_base_points()    returns int[] language sql immutable as $$ select array[100, 200, 400] $$;
-create or replace function cfg_gummy_ladder()   returns int[] language sql immutable as $$ select array[1, 1, 2, 0] $$;   -- by rounds cleared 0..3 (a bar OR gummies, never both)
-create or replace function cfg_bar_ladder()     returns int[] language sql immutable as $$ select array[0, 0, 0, 1] $$;   -- by rounds cleared 0..3
+create or replace function cfg_swaps()          returns int[] language sql immutable as $$ select array[6, 12, 36, 60] $$;
+create or replace function cfg_base_points()    returns int[] language sql immutable as $$ select array[100, 200, 400, 800] $$;
+create or replace function cfg_gummy_ladder()   returns int[] language sql immutable as $$ select array[1, 1, 2, 3, 0] $$;   -- by rounds cleared 0..4 (a bar OR gummies, never both)
+create or replace function cfg_bar_ladder()     returns int[] language sql immutable as $$ select array[0, 0, 0, 0, 1] $$;   -- by rounds cleared 0..4
 create or replace function cfg_max_attempts()   returns int  language sql immutable as $$ select 3 $$;
 create or replace function cfg_stale()          returns interval language sql immutable as $$ select interval '3 minutes' $$;
 
@@ -232,7 +232,8 @@ begin
   lb := greatest((select bar_budget from game_settings where id = 1) - bars_owed(), 0);
   lg := greatest((select gummy_budget from game_settings where id = 1) - gummies_owed(), 0);
   m := merge_best(pb, pg, nb, ng);
-  if m[1] - pb > lb then nb := pb + lb; cut := true; if nb = 0 then ng := (cfg_gummy_ladder())[3]; end if; m := merge_best(pb, pg, nb, ng); end if;
+  -- bars gone: the top winner gets 3 gummies instead of nothing
+  if m[1] - pb > lb then nb := pb + lb; cut := true; if nb = 0 then ng := (cfg_gummy_ladder())[4]; end if; m := merge_best(pb, pg, nb, ng); end if;
   if m[2] - pg > lg then ng := pg + lg; cut := true; m := merge_best(pb, pg, nb, ng); if m[2] - pg > lg then m := array[m[1], pg + lg]; end if; end if;
   update attempts set finished = true, finished_at = now(), updated_at = now(), chocolates = nb, gummies = ng, stock_cut = cut where id = a.id;
   if c >= 2 and (m[1] > pb or m[2] > pg) then
@@ -281,7 +282,7 @@ end $$;
 
 
 -- ---------------------------------------------------------------- version probe (the page refuses to run against a different version)
-create or replace function game_version() returns text language sql immutable as $$ select 'core-2' $$;
+create or replace function game_version() returns text language sql immutable as $$ select 'core-3' $$;
 
 -- ---------------------------------------------------------------- player functions
 create or replace function join_game(_name text, _student_number text, _device_token text) returns jsonb

@@ -352,12 +352,12 @@ const CONFIG = {
 
   // Game feel only. The rules (3 plays, 3 rounds, swap counts, points, prizes, stock limits)
   // are enforced by the server: see the cfg_* functions at the top of schema.sql.
-  PEEK_MS:  [1700, 1500, 1300],   // how long the chocolate is shown before it drops into the stocking
-  SWAP_MS:  [780, 450, 200],      // duration of one swap in each round (smaller = faster)
-  GAP_MS:   70,                   // tiny pause between swaps so each one reads clearly
+  PEEK_MS:  [1700, 1500, 1300, 1100],   // how long the chocolate is shown before it drops into the stocking
+  SWAP_MS:  [780, 450, 180, 115], // duration of one swap in each round (smaller = faster)
+  GAP_MS:   [70, 70, 45, 25],     // tiny pause between swaps so each one reads clearly
   PAUSE_MS: 450,                  // still beat after the chocolate is inside, before the first swap
   TRIES: 3,                       // plays per phone (display only, the server enforces it)
-  TOTAL_ROUNDS: 3,                // rounds per play (display only)
+  TOTAL_ROUNDS: 4,                // rounds per play (display only)
   TZ: 'America/Vancouver',        // times shown on screen use this time zone
   POLL_MS: 5000                   // fallback refresh in case a Realtime message is missed
 };
@@ -481,7 +481,7 @@ const bar = n => n === 1 ? 'a chocolate bar' : n + ' chocolate bars';
 // "2 gummies + a chocolate bar"
 const prizeTxt = (g, b) => [g > 0 ? gum(g) : '', b > 0 ? bar(b) : ''].filter(Boolean).join(' + ') || 'nothing yet';
 
-const GAME_VERSION = 'core-2';   // must match game_version() in schema.sql
+const GAME_VERSION = 'core-3';   // must match game_version() in schema.sql
 async function versionOk() { try { return (await rpc('game_version', {})) === GAME_VERSION; } catch (e) { return false; } }
 function showStale() {
   render(shell(`<div></div><div class="mid"><div class="eyebrow">ALMOST READY</div><h1 class="h t-login">Game needs an <span class="gold">update</span></h1><p class="lead">The host needs to run the latest schema.sql in Supabase. Then reload this page.</p></div><div></div>`, { scene: true }));
@@ -518,7 +518,7 @@ function showJoin(err) {
     <div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div>
       <h1 class="h t-join">Stocking<br><span class="gold">Shuffle</span></h1>
       <div class="when">Mon, Dec 7 · 8:30 PM · Cedar, 18th Floor</div>
-      <p class="lead">Follow the chocolate. Spot it 3 times and it's yours.</p></div>
+      <p class="lead">Follow the chocolate. Spot it 4 times and it's yours.</p></div>
     <div class="mid">
       <label class="lbl" for="nm">Your name</label>
       <input class="inp" id="nm" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" placeholder="First name is fine" value="${esc(me ? me.name : '')}" ${me ? 'readonly' : ''} data-enter="start">
@@ -610,7 +610,7 @@ async function playRound(rd) {
   await sleep(CONFIG.PAUSE_MS); if (!live()) return;
   for (let i = 0; i < rd.swaps.length; i++) {
     await doSwap(rd.swaps[i][0], rd.swaps[i][1], ms); if (!live()) return;
-    await sleep(CONFIG.GAP_MS); if (!live()) return;
+    await sleep(CONFIG.GAP_MS[ix]); if (!live()) return;
   }
   G.phase = 'pick';
   setText('Where is the<br>chocolate?', '', 'pick');
@@ -808,7 +808,7 @@ function board() {
       const n = esc(e.name);
       const F = {
         join:  ['', `${n} joined`, ''],
-        clear: ['', Number(e.rounds) < 1 ? `${n} missed round 1` : `${n} cleared ${e.rounds} of 3`, ''],
+        clear: ['', Number(e.rounds) < 1 ? `${n} missed round 1` : `${n} cleared ${e.rounds} of 4`, ''],
         win:   ['choc', Number(e.amount) > 0 ? `${n} won a chocolate bar` : `${n} won ${gum(Number(e.rounds))}`, 'b']
       }[e.kind] || ['', n, ''];
       const icon = F[0] === 'choc' ? '<svg viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>' : '<span class="sp"></span>';

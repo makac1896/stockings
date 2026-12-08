@@ -1,6 +1,6 @@
 # Stocking Shuffle
 
-A one-page game for the UBC Residence Life Holiday Extravaganza. Players follow the chocolate through three shuffles on their phone; you hand out candy at a desk.
+A one-page game for the UBC Residence Life Holiday Extravaganza. Players follow the chocolate through four shuffles on their phone; you hand out candy at a desk.
 
 Three screens, one `index.html`, one `schema.sql`. No build step.
 
@@ -13,17 +13,18 @@ Three screens, one `index.html`, one `schema.sql`. No build step.
 ## How the game works
 
 - Join with a name and student number. Each phone gets **3 plays** (shown as 3 hearts).
-- A play is **3 rounds**: watch the chocolate drop into a stocking, follow the shuffle, tap where it is. A wrong tap ends the play.
-- Rounds get faster: 6, 12 and 30 swaps. Points: 100, 200, 400 (summed over all plays, leaderboard only).
+- A play is **4 rounds**: watch the chocolate drop into a stocking, follow the shuffle, tap where it is. A wrong tap ends the play.
+- Rounds get much faster and longer: 6, 12, 36 and 60 swaps. Points: 100, 200, 400, 800 (summed over all plays, leaderboard only).
 - Prizes, by rounds cleared in a play:
 
 | Rounds cleared | Prize |
 |---|---|
 | 0 or 1 | 1 gummy |
 | 2 | 2 gummies |
-| 3 | 1 chocolate bar (instead of gummies, never both) |
+| 3 | 3 gummies |
+| 4 | 1 chocolate bar (instead of gummies, never both) |
 
-A player is owed their **single best play**: a chocolate bar beats gummies, and they never get both. Plays never add up. If the bars run out, a 3-round winner gets 2 gummies instead.
+A player is owed their **single best play**: a chocolate bar beats gummies, and they never get both. Plays never add up. If the bars run out, a 4-round winner gets 3 gummies instead.
 
 Stock limits (18 chocolate bars, 100 gummies) are enforced on the server only. Players never see counts. When a limit is hit, the prize is quietly trimmed.
 
