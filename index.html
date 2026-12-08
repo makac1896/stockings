@@ -556,10 +556,15 @@ ACT.start = async () => {
 };
 
 
+// points from earlier plays (points add up across plays; prizes do not)
+async function pointsBefore() {
+  try { const { data } = await sb.from('leaderboard').select('score').eq('id', S.me.id).maybeSingle(); return data ? data.score : 0; } catch (e) { return 0; }
+}
 async function beginAttempt() {
   const r = await rpc('start_attempt', { _device_token: LS.get('ss_token') });
   S.left = r.attempts_left;
-  G = { run: ++runId, attemptId: r.attempt_id, attemptNo: r.attempt_no, total: CONFIG.TOTAL_ROUNDS, score: 0, last: null };
+  const base = await pointsBefore();
+  G = { run: ++runId, attemptId: r.attempt_id, attemptNo: r.attempt_no, total: CONFIG.TOTAL_ROUNDS, score: 0, base, last: null };
   cleanup.push(() => { G = null; });
   playRound(r.round);
 }
@@ -567,7 +572,7 @@ async function beginAttempt() {
 function gameScreen(rd, phase) {
   const cur = rd.round_no - 1;
   render(shell(`
-    <div><div class="topbar"><span class="hr">${hearts(CONFIG.TRIES - G.attemptNo + 1)}</span><b id="stxt">Score ${G.score}</b></div>
+    <div><div class="topbar"><span class="hr">${hearts(CONFIG.TRIES - G.attemptNo + 1)}</span><b id="stxt">Score ${G.base + G.score}</b></div>
       <div class="segs">${Array.from({ length: G.total }, (_, i) => `<i class="${i < cur ? 'done' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>
       <div class="grow"><h2 class="h t-game" id="gt"></h2></div><p class="sub" id="gs"></p></div>
     <div class="mid">${cabinet(phase)}</div><div></div>`, { scene: true }));
@@ -675,7 +680,7 @@ async function celebrate(res, run) {
   document.getElementById('cab').className = 'cab m-rv';
   document.getElementById('gt').innerHTML = 'Correct!';
   document.getElementById('gs').textContent = '';
-  document.getElementById('stxt').textContent = 'Score ' + res.score;
+  document.getElementById('stxt').textContent = 'Score ' + (G.base + res.score);
   const stage = document.querySelector('.stage');
   if (stage) stage.insertAdjacentHTML('beforeend', `<div class="burst plus"><b class="h">+${res.round_points}</b></div>`);
   fit();
@@ -691,7 +696,7 @@ function hearts(left, lostNow) {
 
 /* ---- result ---- */
 function showResult(res, ctx) {
-  ctx = ctx || { name: S.me.name, attemptNo: G.attemptNo, last: G.last };
+  ctx = ctx || { name: S.me.name, attemptNo: G.attemptNo, last: G.last, base: G.base };
   S.lastRes = { res, ctx }; S.screen = 'result';
   const last = ctx.last, left = res.attempts_left, n = res.rounds_cleared;
   const win = res.chocolates > 0;
@@ -701,7 +706,7 @@ function showResult(res, ctx) {
   const again = left < 1 ? '' : win ? `<button class="btn out gap14" data-act="again">Play again</button>` : `<button class="btn red gap14" data-act="again">Try again</button>`;
   render(shell(`
     <div><div class="eyebrow">${esc(ctx.name.toUpperCase())} ${hearts(left, true)}</div></div>
-    <div class="mid">${cabinet('rv')}<h2 class="h ${win ? 't-win' : 't-coal'}">${title}</h2><div class="say">${body}</div><p class="pts">${res.score} points</p>${best}</div>
+    <div class="mid">${cabinet('rv')}<h2 class="h ${win ? 't-win' : 't-coal'}">${title}</h2><div class="say">${body}</div><p class="pts">${ctx.base + res.score} points${ctx.base > 0 && res.score > 0 ? ` <span style="color:var(--gold)">+${res.score}</span>` : ''}</p>${best}</div>
     <div><button class="btn ${win ? 'gold' : 'out'}" data-act="claim">Show my claim</button>${again}<div class="linkrow"><button class="lnk" data-act="lb">See leaderboard</button></div></div>`));
   if (win) app.querySelector('.phone').insertAdjacentHTML('afterbegin', '<svg class="confetti" viewBox="0 0 386 300" aria-hidden="true"><use href="#confetti"/></svg>');
   revealCab(last.final_pos, last.picked, last.correct, last.occ);
