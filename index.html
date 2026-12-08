@@ -240,7 +240,7 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 .frow .tm{font-size:.875rem;color:var(--sky);width:2.75rem;flex:none}
 .frow svg{width:1.625rem;height:1.125rem;flex:none}.frow svg[viewBox='0 0 24 32']{height:1.5rem}
 .frow .sp{width:1.625rem;flex:none}
-.frow .tx{font-size:1.3125rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .tx{font-size:1.15rem;line-height:1.15;min-width:0;flex:1;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .frow .tx.b{font-weight:600}.frow .tx.g{color:var(--gold)}.frow .tx.r{color:#FF8A82}
 .frow.new{animation:flash 1.6s ease-out}
 @keyframes flash{from{background:rgba(255,200,87,.28)}to{background:transparent}}
@@ -777,8 +777,8 @@ function board() {
       const n = esc(e.name);
       const F = {
         join:  ['', `${n} joined`, ''],
-        clear: ['', `${n} cleared ${e.rounds} of 3 rounds`, ''],
-        win:   ['choc', `${n} won ${prizeTxt(Number(e.rounds), Number(e.amount))}`, 'b']
+        clear: ['', Number(e.rounds) < 1 ? `${n} missed round 1` : `${n} cleared ${e.rounds} of 3`, ''],
+        win:   ['choc', `${n} won ${Number(e.rounds) > 0 ? gum(Number(e.rounds)) : ''}${Number(e.rounds) > 0 && Number(e.amount) > 0 ? ' + ' : ''}${Number(e.amount) > 0 ? (Number(e.amount) === 1 ? 'a bar' : e.amount + ' bars') : ''}`, 'b']
       }[e.kind] || ['', n, ''];
       const icon = F[0] === 'choc' ? '<svg viewBox="0 0 48 34" aria-hidden="true"><use href="#choc"/></svg>' : '<span class="sp"></span>';
       const isNew = seen && !seen.includes(e.id);
