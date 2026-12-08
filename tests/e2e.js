@@ -103,26 +103,26 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   // play 1: three correct, cash out
   await playPlay(p, 'Maka', ['ok', 'ok', 'ok'], { cash: 'cash', tag: 'p390-play1' });
   await p.waitForSelector(resultSel); await sleep(1500);
-  check('play 1: "Chocolate!" with 2 chocolates', (await p.textContent('.t-win')) === 'Chocolate!' && /earned 2 chocolates/.test(await p.textContent('.say')), await p.textContent('.mid'));
+  check('play 1: "Chocolate!" with 1 chocolate', (await p.textContent('.t-win')) === 'Chocolate!' && /earned 1 chocolate/.test(await p.textContent('.say')), await p.textContent('.mid'));
   check('play 1: score line shows streak points 1000', /1000 points · 3 rounds/.test(await p.textContent('.mid')), await p.textContent('.mid'));
   check('play 1: streak shown for the next play (x2.5)', /3 streak · next play ×2\.5/.test(await p.textContent('.mid')), await p.textContent('.mid'));
   check('play 1: "Play again" says 2 tries left', /Play again · 2 tries left/.test(await p.textContent('[data-act=again]')));
   await shot(p, 'p390-5-win'); await layoutOk(p, 'win 390x844');
-  check('play 1: 2 chocolates owed on the server', psql("select (select coalesce(sum(chocolates),0) from attempts)") === '2');
+  check('play 1: 1 chocolate owed on the server', psql("select (select coalesce(sum(chocolates),0) from attempts)") === '1');
   await noLeak(p, 'result screen');
 
   // live update on the OTHER tab with no refresh
   await sleep(6000);
   const feed = await B.p.textContent('#bf'), lb = await B.p.textContent('#bl');
-  check('board updated live: leaderboard shows Maka, 1000, WIN ×2, streak ×2', /Maka/.test(lb) && /1000/.test(lb) && /WIN ×2/.test(lb) && /×2/.test(lb), lb);
-  check('board updated live: feed shows joined / earned 2 chocolates / streak broadcast', /Maka joined/.test(feed) && /Maka earned 2 chocolates/.test(feed) && /Maka is on a 3-round streak · ×2 points/.test(feed), feed);
+  check('board updated live: leaderboard shows Maka, 1000, WIN, streak ×2', /Maka/.test(lb) && /1000/.test(lb) && /WIN/.test(lb) && /×2/.test(lb), lb);
+  check('board updated live: feed shows joined / earned 1 chocolate / streak broadcast', /Maka joined/.test(feed) && /Maka earned 1 chocolate/.test(feed) && /Maka is on a 3-round streak · ×2 points/.test(feed), feed);
   await shot(B.p, 'board-1280-live'); await noLeak(B.p, 'board');
 
   // claim ticket
   await p.click('[data-act=claim]'); await p.waitForSelector('.ticket');
   const code = psql("select claim_code from players where name='Maka'");
   const claimTxt = await p.textContent('.ticket');
-  check('claim screen: 2 chocolates + 3-digit code', /^\s*2\s*chocolates/.test(claimTxt) && claimTxt.includes(code) && /^\d{3}$/.test(code), claimTxt + ' / ' + code);
+  check('claim screen: 1 chocolate + 3-digit code', /^\s*1\s*chocolate/.test(claimTxt) && claimTxt.includes(code) && /^\d{3}$/.test(code), claimTxt + ' / ' + code);
   await shot(p, 'p390-8-claim'); await layoutOk(p, 'claim 390x844'); await noLeak(p, 'claim');
   await p.click('[data-act=back]'); await p.waitForSelector(resultSel);
   await p.click('[data-act=lb]'); await p.waitForSelector('.row');
@@ -163,7 +163,7 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   check('fourth play refused by the server', /no attempts left/.test(fourth), fourth);
   await p.reload(); await p.waitForSelector('#nm');
   check('reload after 3 plays: join screen says "No tries left"', /No tries left/.test(await p.textContent('.mid')));
-  check('chocolates: 2 earned in total, no pity added', psql("select (select coalesce(sum(chocolates),0) from attempts)") === '2');
+  check('chocolates: 1 earned in total', psql("select (select coalesce(sum(chocolates),0) from attempts)") === '1');
 
   // ---------- Lia on a small phone 375x667 ----------
   setGamble(1);
@@ -203,12 +203,10 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   await z.goto(BASE + '/'); await z.waitForSelector('#nm'); await z.fill('#nm', 'Zed'); await z.fill('#sn', '20000003'); await z.click('#go');
   for (let i = 0; i < 3; i++) {
     await playPlay(z, 'Zed', ['miss']); await z.waitForSelector(resultSel); await sleep(300);
-    if (i < 2) { check(`pity: play ${i + 1} of 3 miss = coal, no chocolate yet`, (await z.textContent('.t-coal')) === 'Coal this time' && await z.locator('[data-act=claim]').count() === 0); await again(z); }
+    if (i < 2) { check(`play ${i + 1} of 3 miss = coal, no chocolate`, (await z.textContent('.t-coal')) === 'Coal this time' && await z.locator('[data-act=claim]').count() === 0); await again(z); }
   }
-  check('pity: 0 in all 3 plays gives "One for trying" with a claim button', (await z.textContent('.t-win')) === 'One for trying' && await z.locator('[data-act=claim]').count() === 1, await z.textContent('.mid'));
-  await shot(z, 'p390-5b-pity'); await layoutOk(z, 'pity 390x844');
-  await z.click('[data-act=claim]'); await z.waitForSelector('.ticket');
-  check('pity: claim ticket shows 1 chocolate', /^\s*1\s*chocolate/.test(await z.textContent('.ticket')));
+  check('no pity any more: 3 misses = coal, no claim button, all hearts gone', (await z.textContent('.t-coal')) === 'Coal this time' && await z.locator('[data-act=claim]').count() === 0 && await z.locator('.hearts i.on').count() === 0, await z.textContent('.mid'));
+  await shot(z, 'p390-5b-nothing'); await layoutOk(z, 'out of hearts 390x844');
 
   // many players: leaderboard scrolls inside its box
   for (let i = 1; i <= 12; i++) psql(`insert into players(name,device_token,student_number,claim_code) values ('Guest ${i}','tok-guest-${i}-xxxxxxxxxxxx','3000000${i % 10}${i}','${String(900 + i)}')`);
@@ -236,20 +234,20 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   check('desk: wrong password rejected, nothing stored', await d.evaluate(() => sessionStorage.getItem('ss_pw')) === null);
   await d.fill('#pw', PW); await d.click('#op'); await d.waitForSelector('.drow');
   const listTxt = await d.textContent('#dbody');
-  check('desk: lists Maka (give 2), Lia (give 1) and Zed (pity, give 1)', /Maka/.test(listTxt) && /Give 2/.test(listTxt) && /Lia/.test(listTxt) && /Zed/.test(listTxt), listTxt);
-  check('desk: total line', /4 chocolates to give/.test(await d.textContent('#tot')), await d.textContent('#tot'));
+  check('desk: lists Maka (give 1) and Lia (give 1), not Zed', /Maka/.test(listTxt) && /Give 1/.test(listTxt) && /Lia/.test(listTxt) && !/Zed/.test(listTxt), listTxt);
+  check('desk: total line', /2 chocolates to give/.test(await d.textContent('#tot')), await d.textContent('#tot'));
   await shot(d, 'desk-2-owed'); await layoutOk(d, 'desk list 390x844');
   await noLeak(d, 'desk list');
   await d.click(`[data-code="${code}"][data-act=give]`);
   await d.waitForFunction(c => !document.getElementById('dbody').textContent.includes(c + ' ·'), code);
   check('desk: Give removes Maka from the list', true);
-  check('desk: gives row written (qty 2)', psql(`select sum(qty) from gives g join players p on p.id=g.player_id where p.claim_code='${code}'`) === '2');
+  check('desk: gives row written (qty 1)', psql(`select sum(qty) from gives g join players p on p.id=g.player_id where p.claim_code='${code}'`) === '1');
   const again2 = await d.evaluate(async c => { try { await rpc('host_give', { _pw: deskPw(), _claim_code: c, _qty: 1 }); return 'allowed'; } catch (e) { return e.message; } }, code);
   check('desk: second Give for the same code refused', /already claimed/.test(again2), again2);
   await d.fill('#q', code); await d.waitForSelector('.dcard.r');
   const cardTxt = await d.textContent('.dcard');
   const givenAt = psql(`select to_char(g.created_at at time zone 'America/Vancouver','FMHH12:MI AM') from gives g join players p on p.id=g.player_id where p.claim_code='${code}'`);
-  check('desk: search by code shows ALREADY CLAIMED with the give time', /ALREADY CLAIMED/.test(cardTxt) && /2 given at/.test(cardTxt) && cardTxt.includes(givenAt) && /Their screenshot says/.test(cardTxt), cardTxt + ' / want ' + givenAt);
+  check('desk: search by code shows ALREADY CLAIMED with the give time', /ALREADY CLAIMED/.test(cardTxt) && /1 given at/.test(cardTxt) && cardTxt.includes(givenAt) && /Their screenshot says/.test(cardTxt), cardTxt + ' / want ' + givenAt);
   check('desk: "Do not give another chocolate" shown', /Already used\. Do not give another chocolate\./.test(await d.textContent('#dbody')));
   await shot(d, 'desk-3-claimed'); await layoutOk(d, 'desk claimed card 390x844');
   await d.fill('#q', 'Lia'); await d.waitForSelector('.dcard.g'); await shot(d, 'desk-4-owed-card');
@@ -260,12 +258,14 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   await d.fill('#q', ''); await d.waitForSelector('[data-act=export]');
   // jackpot killswitch
   d.on('dialog', x => x.accept());
+  await d.click('#tabstate'); await d.waitForSelector('.kill');
   check('desk: jackpot switch starts ON', /ON/.test(await d.textContent('.kill')) && psql('select jackpot_enabled from game_settings') === 't');
   await shot(d, 'desk-2b-killswitch');
   await d.click('[data-act=jackpot]'); await d.waitForSelector('.tog.off');
   check('desk: killswitch turns the jackpot OFF on the server', psql('select jackpot_enabled from game_settings') === 'f');
   await d.click('[data-act=jackpot]'); await d.waitForSelector('.tog.on');
   check('desk: killswitch can turn it back ON (with a confirm)', psql('select jackpot_enabled from game_settings') === 't');
+  await d.click('.dtabs button[data-t=give]'); await d.waitForSelector('[data-act=export]');
   // CSV export
   const [dl] = await Promise.all([d.waitForEvent('download'), d.click('[data-act=export]')]);
   const csvPath = `${SHOTS}/export.csv`; await dl.saveAs(csvPath);
@@ -273,7 +273,7 @@ const again = async page => { await page.click('[data-act=again]'); await page.w
   check('export: downloads a .csv named by date', /^stocking-shuffle-\d{4}-\d{2}-\d{2}\.csv$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   check('export: header row', csv.replace('﻿', '').startsWith('student_number,name,claim_code,plays,points,chocolates_earned,chocolates_given,joined_at'), csv.slice(0, 120));
   check('export: every player and their student number is in the file', ['20000001,Maka', '20000002,Lia', '20000003,Zed'].every(x => csv.includes(x)), csv);
-  check('export: Maka row has 3 plays and 2 given', /20000001,Maka,\d{3},3,\d+,2,2,/.test(csv), csv);
+  check('export: Maka row has 3 plays and 1 given', /20000001,Maka,\d{3},3,\d+,1,1,/.test(csv), csv);
   console.log('--- export.csv ---\n' + csv.trim() + '\n---');
 
   // player's claim screen now says Already claimed (it polls)

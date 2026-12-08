@@ -44,7 +44,7 @@ http.createServer(async (req, res) => {
         if (!meta.rows.length) throw Object.assign(new Error('function not found'), { code: '42883' });
         const { n, t } = meta.rows[0], vals = [], parts = [];
         (n || []).forEach((name, i) => {
-          if (name in args) { vals.push(typeof args[name] === 'object' && args[name] !== null ? JSON.stringify(args[name]) : args[name]); parts.push(`${ident(name)} => $${vals.length}::${t[i]}`); }
+          if (name in args) { vals.push(Array.isArray(args[name]) && /\[\]$/.test(t[i]) ? '{' + args[name].join(',') + '}' : typeof args[name] === 'object' && args[name] !== null ? JSON.stringify(args[name]) : args[name]); parts.push(`${ident(name)} => $${vals.length}::${t[i]}`); }
         });
         const r = await c.query(`select public.${fn}(${parts.join(',')}) as v`, vals);
         return r.rows[0].v;

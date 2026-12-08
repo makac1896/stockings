@@ -15,32 +15,38 @@
 --     chocolates). The streak counts consecutive correct picks across plays and resets on a miss.
 --   * POINTS GAMBLE: once per play, at a random moment after round 1 or 2, the player is offered
 --     "double this play's points or lose them" on the very next round. Points only.
---   * JACKPOT: reaching 9 has a hidden 1 in 10,000 chance to pay 18 instead. The host can switch it
+--   * JACKPOT: reaching 5 has a hidden 1 in 10,000 chance to pay 10 instead. The host can switch it
 --     off from the chocolate desk (game_settings.jackpot_enabled) if candy runs low.
 --   * Claim codes are unique 3-digit numbers, 000 to 999.
 --   * Student numbers are collected at join for attendance. They are stored in players (which the browser
 --     cannot read), are never shown anywhere, and only leave through host_export (host password).
 --     One student number can only be registered on one device.
 
+-- functions below read tables that are created further down, so do not validate bodies at creation time
+set check_function_bodies = off;
+
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 
 -- ---------------------------------------------------------------- game rules
-create or replace function cfg_swaps()        returns int[] language sql immutable as $$ select array[6, 10, 14, 18, 24, 45] $$;
+-- swap counts per round: the base numbers below times the host's difficulty lever
+create or replace function cfg_swaps()        returns int[] language sql stable as $$
+  select array(select greatest(2, round(b * (select swap_scale from game_settings where id = 1)))::int
+               from unnest(array[6, 10, 14, 18, 24, 45]) with ordinality t(b, i) order by i) $$;
 create or replace function cfg_base_points()  returns int[] language sql immutable as $$ select array[100, 200, 300, 500, 800, 1500] $$;
 -- chocolates banked after N rounds cleared in a play: index 1 = 0 rounds ... index 7 = 6 rounds
-create or replace function cfg_ladder()       returns int[] language sql immutable as $$ select array[0, 0, 1, 2, 4, 8, 9] $$;
+create or replace function cfg_ladder()       returns int[] language sql stable as $$ select coalesce((select ladder from game_settings where id = 1), array[0, 0, 1, 1, 2, 3, 5]) $$;
 create or replace function cfg_normal_rounds() returns int  language sql immutable as $$ select 3 $$;
 create or replace function cfg_max_attempts() returns int  language sql immutable as $$ select 3 $$;
-create or replace function cfg_player_cap()   returns int  language sql immutable as $$ select 9 $$;
+create or replace function cfg_player_cap()   returns int  language sql immutable as $$ select 5 $$;
 create or replace function cfg_jackpot_chance() returns float8 language sql immutable as $$ select 0.0001 $$;
-create or replace function cfg_jackpot_prize() returns int  language sql immutable as $$ select 18 $$;
+create or replace function cfg_jackpot_prize() returns int  language sql immutable as $$ select 10 $$;
 create or replace function cfg_gamble_chance() returns float8 language sql immutable as $$ select 0.8 $$;
 create or replace function cfg_stale()        returns interval language sql immutable as $$ select interval '3 minutes' $$;
 -- streak multiplier: 1 -> x1, 2 -> x1.5, 3 -> x2, ... capped at 7+ -> x4
 create or replace function mult_of(_streak int) returns numeric language sql immutable as $$
   select case when _streak <= 1 then 1::numeric else 1 + 0.5 * (least(_streak, 7) - 1) end $$;
-create or replace function ladder_of(_cleared int) returns int language sql immutable as $$
+create or replace function ladder_of(_cleared int) returns int language sql stable as $$
   select (cfg_ladder())[_cleared + 1] $$;
 
 -- ---------------------------------------------------------------- tables
@@ -65,8 +71,10 @@ create table if not exists attempts (
   gamble_state   text not null default 'none',   -- none | offered | active | won | lost
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now(),
-  finished_at    timestamptz
+  finished_at    timestamptz,
+  stock_cut      boolean not null default false  -- true when the bag ran out and chocolates were trimmed
 );
+alter table attempts add column if not exists stock_cut boolean not null default false;
 create index if not exists attempts_player_idx on attempts(player_id);
 
 -- Server-side state of each round. Never readable by anon, so the answer stays on the server.
@@ -91,12 +99,15 @@ create table if not exists gives (
 -- Live feed rows (also what wakes up the main screen through Realtime).
 create table if not exists events (
   id         bigserial primary key,
-  kind       text not null check (kind in ('join', 'clear', 'win', 'streak', 'bust', 'gamble_win', 'gamble_loss', 'jackpot')),
+  kind       text not null check (kind in ('join', 'clear', 'win', 'streak', 'bust', 'gamble_win', 'gamble_loss', 'jackpot', 'soldout')),
   name       text not null,
   rounds     int,        -- clear: rounds cleared; streak: streak length
   amount     numeric,    -- win/bust: chocolates; streak: multiplier; gamble_*: points
   created_at timestamptz not null default now()
 );
+
+alter table events drop constraint if exists events_kind_check;
+alter table events add constraint events_kind_check check (kind in ('join', 'clear', 'win', 'streak', 'bust', 'gamble_win', 'gamble_loss', 'jackpot', 'soldout'));
 
 -- Single row holding the bcrypt hash of the host password.
 create table if not exists host_secret (
@@ -107,8 +118,15 @@ create table if not exists host_secret (
 -- Host-controlled switches (the jackpot killswitch lives here).
 create table if not exists game_settings (
   id              int primary key default 1 check (id = 1),
-  jackpot_enabled boolean not null default true
+  jackpot_enabled boolean not null default true,
+  candy_budget    int not null default 45 check (candy_budget >= 0)   -- pieces in the bag the game may hand out
 );
+alter table game_settings add column if not exists candy_budget int not null default 45;
+alter table game_settings add column if not exists ladder int[] not null default '{0,0,1,1,2,3,5}';   -- chocolates for 0..6 rounds cleared in a play
+alter table game_settings add column if not exists swap_scale numeric not null default 1;              -- difficulty: multiplies every round's swap count
+alter table game_settings add column if not exists expected_players int not null default 50;
+alter table game_settings add column if not exists review_every int not null default 8;                -- suggest a re-calibration every N chocolates handed out
+alter table game_settings add column if not exists last_review_owed int not null default 0;
 insert into game_settings(id) values (1) on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------- helpers (not callable by anon)
@@ -172,13 +190,14 @@ begin
   return p;
 end $$;
 
+-- No participation floor any more (the bag is small). Kept as a function so the API shape does not change.
 create or replace function pity_of(_player uuid) returns int
+language sql stable set search_path = public, extensions as $$ select 0 $$;
+
+-- Pieces owed so far = each player's best single play, summed. The bag's size is game_settings.candy_budget.
+create or replace function candy_owed() returns int
 language sql stable set search_path = public, extensions as $$
-  select case when (select count(*) from attempts where player_id = _player) >= cfg_max_attempts()
-               and not exists (select 1 from attempts where player_id = _player and not finished)
-               and coalesce((select max(chocolates) from attempts where player_id = _player), 0) = 0
-              then 1 else 0 end;
-$$;
+  select coalesce(sum(m), 0)::int from (select max(chocolates) m from attempts group by player_id) x $$;
 
 create or replace function earned_of(_player uuid) returns int
 language sql stable set search_path = public, extensions as $$
@@ -200,7 +219,7 @@ $$;
 -- Ends a play. _mode 'miss' = wrong pick (or walked away mid round), 'cash' = banked what it had.
 create or replace function finish_attempt(_attempt uuid, _mode text) returns void
 language plpgsql set search_path = public, extensions as $$
-declare a attempts; p players; c int; raw int; got int; had int; bust boolean := false; jack boolean := false;
+declare a attempts; p players; c int; raw int; got int; had int; bust boolean := false; jack boolean := false; left_ int; cut boolean := false;
 begin
   select * into a from attempts where id = _attempt for update;
   if a.finished then return; end if;
@@ -215,9 +234,16 @@ begin
   got := least(raw, cfg_player_cap());                                                       -- chocolates never add up across plays
   if _mode = 'cash' and c >= array_length(cfg_swaps(), 1)
      and (select jackpot_enabled from game_settings where id = 1) and random() < cfg_jackpot_chance() then
-    jack := true; got := cfg_jackpot_prize();      -- the hidden 18: ignores the cap
+    got := cfg_jackpot_prize();                    -- the hidden jackpot: ignores the per-player cap
   end if;
-  update attempts set finished = true, finished_at = now(), updated_at = now(), chocolates = got where id = a.id;
+  -- the bag is a hard limit: only the part of a win that is NEW (above the player's best so far) uses stock
+  left_ := greatest((select candy_budget from game_settings where id = 1) - candy_owed(), 0);
+  if got > had and got - had > left_ then got := had + left_; cut := true; end if;
+  jack := got > cfg_player_cap();
+  update attempts set finished = true, finished_at = now(), updated_at = now(), chocolates = got, stock_cut = cut where id = a.id;
+  if candy_owed() >= (select candy_budget from game_settings where id = 1) and not exists (select 1 from events where kind = 'soldout') then
+    insert into events(kind, name) values ('soldout', 'Santa');
+  end if;
   if _mode = 'miss' then update players set streak = 0 where id = p.id; end if;
   if jack then
     insert into events(kind, name, amount) values ('jackpot', p.name, got);
@@ -267,7 +293,7 @@ begin
   return jsonb_build_object(
     'score', a.score, 'rounds_cleared', a.rounds_cleared, 'finished', a.finished,
     'chocolates', a.chocolates, 'jackpot', a.chocolates > cfg_player_cap(), 'gamble_state', a.gamble_state, 'streak', p.streak, 'mult', mult_of(p.streak),
-    'pity', case when a.finished then pity_of(p.id) else 0 end,
+    'pity', 0, 'stock_cut', a.stock_cut,
     'earned', earned_of(p.id),
     'attempts_left', greatest(cfg_max_attempts() - (select count(*) from attempts where player_id = p.id), 0));
 end $$;
@@ -501,12 +527,78 @@ begin
   return jsonb_build_object('name', p.name, 'claim_code', p.claim_code, 'owed', owed - _qty);
 end $$;
 
--- Jackpot killswitch (chocolate desk).
+-- Settings + live game state (chocolate desk, host password required).
 create or replace function host_get_settings(_pw text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 begin
   perform host_check(_pw);
-  return (select jsonb_build_object('jackpot_enabled', jackpot_enabled) from game_settings where id = 1);
+  return (select jsonb_build_object('jackpot_enabled', jackpot_enabled, 'candy_budget', candy_budget, 'candy_left', greatest(candy_budget - candy_owed(), 0),
+            'ladder', to_jsonb(ladder), 'swap_scale', swap_scale, 'expected_players', expected_players, 'review_every', review_every,
+            'last_review_owed', last_review_owed, 'owed', candy_owed()) from game_settings where id = 1);
+end $$;
+
+-- Everything the desk needs to judge the pace of the game: counts, per-round clear rates, how many go for the double.
+create or replace function host_game_stats(_pw text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare s jsonb; rr jsonb; dec jsonb; dist jsonb;
+begin
+  perform host_check(_pw);
+  s := host_get_settings(_pw);
+  select coalesce(jsonb_agg(jsonb_build_object('r', g.r, 'reached', coalesce(x.reached, 0), 'correct', coalesce(x.correct, 0)) order by g.r), '[]') into rr
+    from generate_series(1, 6) g(r)
+    left join (select round_no, count(*) filter (where picked is not null) reached, count(*) filter (where picked = final_pos) correct from rounds group by round_no) x on x.round_no = g.r;
+  select coalesce(jsonb_agg(jsonb_build_object('after', g.r, 'offered', coalesce(o.n, 0), 'continued', coalesce(c.n, 0)) order by g.r), '[]') into dec
+    from generate_series(3, 5) g(r)
+    left join (select round_no, count(*) n from rounds where picked = final_pos group by round_no) o on o.round_no = g.r
+    left join (select round_no - 1 r, count(*) n from rounds group by round_no) c on c.r = g.r;
+  select coalesce(jsonb_object_agg(k, n), '{}') into dist from (select m::text k, count(*) n from (select coalesce(max(a.chocolates), 0) m from players p left join attempts a on a.player_id = p.id group by p.id) z group by m) y;
+  return s || jsonb_build_object(
+    'players', (select count(*) from players),
+    'plays', (select count(*) from attempts where finished),
+    'plays_started', (select count(*) from attempts),
+    'given', (select coalesce(sum(qty), 0) from gives),
+    'first_join', (select min(created_at) from players),
+    'rounds', rr, 'decisions', dec, 'dist', dist);
+end $$;
+
+-- Apply new rules in one go (the desk previews them first). Validated here, never trusted from the page.
+create or replace function host_set_rules(_pw text, _ladder int[], _swap_scale numeric, _budget int, _expected int, _review_every int) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare i int;
+begin
+  perform host_check(_pw);
+  if _ladder is null or array_length(_ladder, 1) <> 7 or _ladder[1] <> 0 or _ladder[2] <> 0 then raise exception 'bad ladder'; end if;
+  for i in 1..7 loop
+    if _ladder[i] < 0 or _ladder[i] > cfg_player_cap() or (i > 1 and _ladder[i] < _ladder[i - 1]) then raise exception 'bad ladder'; end if;
+  end loop;
+  if _swap_scale is null or _swap_scale < 0.7 or _swap_scale > 2 then raise exception 'bad difficulty'; end if;
+  if _budget is null or _budget < 0 or _budget > 1000 or _expected is null or _expected < 1 or _expected > 1000 or _review_every is null or _review_every < 1 or _review_every > 100 then raise exception 'bad number'; end if;
+  update game_settings set ladder = _ladder, swap_scale = _swap_scale, candy_budget = _budget, expected_players = _expected,
+    review_every = _review_every, last_review_owed = candy_owed() where id = 1;
+  return host_get_settings(_pw);
+end $$;
+
+-- "Not now": do not nag again until another review_every chocolates have gone out.
+create or replace function host_snooze_review(_pw text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform host_check(_pw);
+  update game_settings set last_review_owed = candy_owed() where id = 1;
+  return host_get_settings(_pw);
+end $$;
+
+-- Public, harmless: how big the bag is and how much is left (for the projector bar).
+create or replace function candy_left() returns jsonb
+language sql stable security definer set search_path = public, extensions as $$
+  select jsonb_build_object('total', candy_budget, 'left', greatest(candy_budget - candy_owed(), 0)) from game_settings where id = 1 $$;
+
+create or replace function host_set_candy(_pw text, _total int) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform host_check(_pw);
+  if _total is null or _total < 0 or _total > 1000 then raise exception 'bad number'; end if;
+  update game_settings set candy_budget = _total where id = 1;
+  return candy_left();
 end $$;
 
 create or replace function host_set_jackpot(_pw text, _enabled boolean) returns jsonb
@@ -583,7 +675,7 @@ grant select on attempts, events, leaderboard to anon, authenticated;
 grant execute on function
   join_game(text, text, text), attempts_left(text), start_attempt(text),
   submit_pick(text, uuid, int, int), gamble_choice(text, uuid, boolean), cash_out(text, uuid), go_double(text, uuid), get_claim(text),
-  host_list_owed(text), host_lookup(text, text), host_give(text, text, int), host_export(text), host_get_settings(text), host_set_jackpot(text, boolean)
+  host_list_owed(text), host_lookup(text, text), host_give(text, text, int), host_export(text), host_get_settings(text), host_set_jackpot(text, boolean), host_set_candy(text, int), candy_left(), host_game_stats(text), host_set_rules(text, int[], numeric, int, int, int), host_snooze_review(text)
   to anon, authenticated;
 
 -- ---------------------------------------------------------------- realtime

@@ -211,6 +211,21 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 .qr{width:100%;aspect-ratio:1;background:#fff;border-radius:1rem;padding:1.1rem;flex:none}
 .qrcard{align-items:center;text-align:center;justify-content:center;gap:1rem}.qrcard .scan{font-size:1.5rem;color:#fff;line-height:1.15}.qrcard .u{font-size:.9rem;color:var(--txt);word-break:break-all}
 .qr svg{display:block;width:100%;height:100%}
+.sack{position:relative;background:var(--card);border:1.5px solid var(--bd);border-radius:1.125rem;padding:.9rem 1.6rem 1rem;display:flex;flex-direction:column;gap:.6rem}
+.sack .top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.sack .hd{font-size:1.7rem;color:#fff;line-height:1.1}.sack .hd b{color:var(--gold)}
+.sack .sb{font-size:1.05rem;color:var(--txt);text-align:right}
+.sack .bar{display:flex;gap:.22rem;height:2.1rem}
+.sack .bar i{flex:1;min-width:0;border-radius:.45rem;background:linear-gradient(180deg,#8B5A2B,#5A3414);border:1px solid #C58A4C;position:relative;transition:all .7s}
+.sack .bar i::after{content:"";position:absolute;left:18%;right:18%;top:22%;height:22%;border-radius:2px;background:rgba(255,226,154,.45)}
+.sack .bar i.gone{background:rgba(255,255,255,.04);border:1px dashed #4A6FA8;transform:translateY(.3rem) scale(.8);opacity:.9}.sack .bar i.gone::after{display:none}
+.sack.mid .hd b{color:#FFB347}.sack.low{border-color:#FF8A3D}.sack.low .hd b{color:#FF8A3D}
+.sack.crit{border-color:#FF4D5E;animation:sackpulse 1s ease-in-out infinite}.sack.crit .hd b{color:#FF4D5E}.sack.crit .bar i:not(.gone){animation:sackjit .5s ease-in-out infinite}
+.sack.out{border-color:#5C6E8F}.sack.out .hd{color:var(--txt)}
+@keyframes sackpulse{50%{box-shadow:0 0 0 .5rem rgba(255,77,94,.18)}}
+@keyframes sackjit{50%{transform:translateY(-.18rem)}}
+.stockchip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--gold);background:rgba(255,200,87,.12);border:1px solid rgba(255,200,87,.35);border-radius:99px;padding:3px 11px;margin-top:10px}
+.stockchip.low{color:#FF8A3D;border-color:#FF8A3D}.stockchip.crit{color:#FF4D5E;border-color:#FF4D5E;animation:sackpulse 1s infinite}
 .grid{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 22rem;gap:1.25rem;flex:1;min-height:0}
 .card{background:var(--card);border:1.5px solid var(--bd);border-radius:1.125rem;padding:1.25rem 1.625rem;display:flex;flex-direction:column;min-height:0}
 .card h2{font-size:1.875rem}
@@ -259,6 +274,26 @@ html.bd{font-size:min(calc(100vw / 80),calc(100vh / 50))}
 @keyframes drain{from{width:100%;background:var(--gold)}60%{background:var(--gold)}to{width:0;background:var(--red)}}
 .kill{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--card);border-radius:14px;padding:8px 8px 8px 14px}
 .kill div{flex:1;min-width:0}.kill b{display:block;font-size:15px}.kill span{font-size:12px;color:var(--txt)}
+.dtabs{display:flex;gap:6px;margin-top:12px;background:var(--deep);border-radius:12px;padding:4px}
+.dtabs button{flex:1;height:38px;border:0;border-radius:9px;background:transparent;color:var(--txt);font-size:15px;font-weight:600;cursor:pointer;position:relative}
+.dtabs button.on{background:var(--ubc);color:#fff}.dtabs .dot{position:absolute;top:6px;right:14px;width:9px;height:9px;border-radius:50%;background:#FF4D5E;animation:sackpulse 1s infinite}
+.gs{display:flex;flex-direction:column;gap:12px;padding-bottom:12px}
+.gcard{background:var(--card);border-radius:16px;padding:14px 16px}
+.gcard h3{margin:0 0 8px;font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--txt);text-transform:uppercase}
+.gnums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.gnums b{display:block;font-size:26px;color:#fff}.gnums span{font-size:12px;color:var(--txt)}
+.gbar{height:14px;border-radius:99px;background:var(--deep);overflow:hidden;margin:8px 0}.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--green2),var(--gold));border-radius:99px}
+.gpill{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:99px;padding:4px 10px}
+.gpill.ok{background:var(--green);color:#fff}.gpill.hot{background:#FF4D5E;color:#fff}.gpill.cold{background:#4DA3FF;color:#fff}.gpill.out{background:#5C6E8F;color:#fff}
+.gp{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--txt)}.gp b{color:#fff}
+.rr{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:5px}.rr span:first-child{width:52px;color:var(--txt)}.rr .gbar{flex:1;margin:0;height:10px}.rr span:last-child{width:70px;text-align:right;color:#fff}
+.lv{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px}.lv>span:first-child{flex:1}.lv b{min-width:26px;text-align:center;font-size:18px}
+.lv button.st{width:34px;height:34px;border-radius:10px;border:0;background:var(--ubc);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+.lv button.st[disabled]{opacity:.3}
+.seg{display:flex;gap:4px;margin-top:6px}.seg button{flex:1;height:36px;border-radius:9px;border:1px solid var(--bd);background:transparent;color:var(--txt);font-size:13px;font-weight:600;cursor:pointer}.seg button.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.modal{position:absolute;inset:0;z-index:60;background:rgba(0,19,43,.86);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.mcard{background:var(--card);border:2px solid var(--gold);border-radius:20px;padding:18px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:sayin .3s cubic-bezier(.2,1.4,.4,1) both}
+.mcard h2{margin:0 0 8px;font-size:24px;line-height:1.1}.mcard p{margin:6px 0;font-size:15px;line-height:1.4;color:var(--txt)}.mcard p b{color:#fff}
+.diff{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;margin:10px 0;font-size:15px;align-items:center}.diff .h{color:var(--txt);font-size:12px}.diff .ch{color:var(--gold);font-weight:800}
 .tog{flex:none;height:40px;min-width:92px;border:0;border-radius:10px;font-size:14px;font-weight:700;color:#fff;cursor:pointer}
 .tog.on{background:var(--green)}.tog.off{background:var(--red)}
 @media (prefers-reduced-motion:reduce){.snow::before,.confetti,.live i{animation:none}}
@@ -451,7 +486,7 @@ function showJoin(err) {
     <div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div>
       <h1 class="h t-join">Stocking<br><span class="gold">Shuffle</span></h1>
       <div class="when">Mon, Dec 7 · 8:30 PM · Cedar, 18th Floor</div>
-      <p class="lead">Follow the chocolate. Spot it 2 times and it's yours.</p></div>
+      <p class="lead">Follow the chocolate. Spot it 2 times and it's yours.</p><div id="stk"></div></div>
     <div class="mid">
       <label class="lbl" for="nm">Your name</label>
       <input class="inp" id="nm" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" placeholder="First name is fine" value="${esc(me ? me.name : '')}" ${me ? 'readonly' : ''} data-enter="start">
@@ -461,6 +496,7 @@ function showJoin(err) {
       <div class="err" id="err">${esc(err || '')}</div>
       <div class="linkrow" style="margin-top:0"><button class="lnk" data-act="lb">See leaderboard</button> <span>· ${CONFIG.TRIES} tries per phone</span>${S.wins > 0 ? '<br><button class="lnk gold" style="margin-top:12px" data-act="claim">Show my claim</button>' : ''}</div>
     </div><div></div>`, { scene: true, snowman: true, cls: 'joinc' }));
+  fetchStock().then(st => { const el = document.getElementById('stk'); if (el) el.innerHTML = stockChip(st); });
 }
 
 const ACT = {};
@@ -718,6 +754,8 @@ function showResult(res, ctx) {
   else if (earned > 0) { kind = 'win'; title = 'Chocolate!'; body = res.earned > earned ? `Nice! But your best is ${choc(res.earned)}, and only your best counts.` : `You earned ${choc(earned)}. Only your best play counts.`; }
   else if (bust) { title = 'Lost it all'; body = `Ouch. ${choc(res.banked)} gone.`; }
   else body = '';
+  if (res.stock_cut && earned === 0) title = 'Sack\'s empty';
+  if (res.stock_cut) body = earned > 0 ? `Last crumbs! You only got ${choc(earned)}, the sack ran out.` : 'Sack\'s empty! Points only, but you can still climb the board.';
   const lines = [`${res.score} points · ${plural(res.rounds_cleared, 'round')}`];
   if (res.gamble_result === 'lost') lines.push(`Double missed · −${res.gamble_points} points`);
   if (res.streak >= 2 && left > 0) lines.push(`🔥 ${res.streak} streak · next play ${fmtMult(multOf(res.streak + 1))}`);
@@ -799,6 +837,28 @@ function qrSvg(text) {
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
   return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#002145"/></svg>`;
 }
+// ---- the sack: how much candy is left, in a fun voice ----
+function sackTier(left, total) {
+  const f = total ? left / total : 0;
+  if (left <= 0) return { k: 'out', hd: `The sack is <b>EMPTY</b>`, sb: 'Points only now. Bragging rights are still live.' };
+  if (left <= Math.max(3, total * .1)) return { k: 'crit', hd: `LAST <b>${left}</b> TREAT${left === 1 ? '' : 'S'}!`, sb: 'Grab one before they vanish. Go go go!' };
+  if (f <= .33) return { k: 'low', hd: `Only <b>${left}</b> treats left`, sb: 'The elves are sweating. Play fast.' };
+  if (f <= .66) return { k: 'mid', hd: `<b>${left}</b> treats left`, sb: 'Sack\'s getting light...' };
+  return { k: 'full', hd: `<b>${left}</b> treats in the sack`, sb: 'Plenty to go around. Come play!' };
+}
+function sackHtml(st) {
+  if (!st) return '';
+  const t = sackTier(st.left, st.total), n = st.total <= 60 ? st.total : 60, lit = st.total <= 60 ? st.left : Math.round(st.left / st.total * 60);
+  return `<div class="sack ${t.k}"><div class="top"><div class="hd h">${t.hd}</div><div class="sb">${t.sb}</div></div>
+    <div class="bar">${Array.from({ length: n }, (_, i) => `<i class="${i < lit ? '' : 'gone'}"></i>`).join('')}</div></div>`;
+}
+async function fetchStock() { try { return await rpc('candy_left', {}); } catch (e) { return null; } }
+function stockChip(st) {
+  if (!st) return '';
+  const t = sackTier(st.left, st.total);
+  return `<div class="stockchip ${t.k === 'crit' || t.k === 'out' ? 'crit' : t.k === 'low' ? 'low' : ''}">🍬 ${st.left <= 0 ? 'Sack empty: points only' : st.left + ' treat' + (st.left === 1 ? '' : 's') + ' left'}</div>`;
+}
+
 function board() {
   document.documentElement.classList.add('bd');
   const url = location.origin + location.pathname.replace(/index\.html$/, '');
@@ -806,16 +866,19 @@ function board() {
   app.innerHTML = `<div class="board"><div class="snow"></div><div class="lights"></div>
     <header><div><div class="eyebrow">RESIDENCE LIFE HOLIDAY EXTRAVAGANZA</div><h1 class="h">Stocking <span class="gold">Shuffle</span></h1></div>
       <div class="meta"><span class="live"><i></i>Live</span></div></header>
+    <div id="sack"></div>
     <div class="grid"><section class="card"><h2 class="h">Leaderboard</h2><div class="list" id="bl"></div></section>
       <section class="card"><h2 class="h">Live feed</h2><div class="list" id="bf"></div></section>
       <section class="card qrcard"><div class="scan h">Scan to play</div><div class="qr">${qrSvg(url)}</div><div class="u">${esc(shown)}</div></section></div></div>`;
   let seen = null;
   const draw = async () => {
-    const [lb, ev] = await Promise.all([
+    const [lb, ev, st] = await Promise.all([
       fetchBoard(),
-      sb.from('events').select('*').order('id', { ascending: false }).limit(8).then(r => { if (r.error) throw r.error; return r.data || []; })
+      sb.from('events').select('*').order('id', { ascending: false }).limit(8).then(r => { if (r.error) throw r.error; return r.data || []; }),
+      fetchStock()
     ]);
     const bl = document.getElementById('bl'), bf = document.getElementById('bf'); if (!bl) return;
+    const sk = document.getElementById('sack'), sh = sackHtml(st); if (sk && sk.dataset.h !== sh) { sk.dataset.h = sh; sk.innerHTML = sh; }
     bl.innerHTML = lb.slice(0, 8).map((r, i) => `<div class="brow">${rankBadge(i)}<span class="nm">${esc(r.name)}</span>${pills(r)}<span class="sc-n h">${r.score}</span></div>`).join('');
     const ids = ev.map(e => e.id);
     bf.innerHTML = ev.map(e => {
@@ -824,6 +887,7 @@ function board() {
         join:        ['', `${n} joined`, ''],
         clear:       ['', `${n} cleared ${e.rounds} of 3 rounds`, ''],
         win:         ['choc', `${n} earned ${choc(amt)}`, 'b'],
+        soldout:     ['choc', 'The sack is empty. Points only now!', 'b g'],
         jackpot:     ['choc', `${n} hit the JACKPOT: ${amt} chocolates`, 'b g'],
         streak:      ['flame', `${n} is on a ${e.rounds}-round streak · ${fmtMult(amt)} points`, 'b g'],
         gamble_win:  ['flame', `${n} doubled their points to ${amt}`, 'b g'],
@@ -843,6 +907,71 @@ function board() {
 /* =====================================================================
    CHOCOLATE DESK  (#/desk)
    ===================================================================== */
+// ---- Pace advisor (desk only). Learns per-round clear rates and double-or-nothing appetite from what has
+// actually happened, predicts how many more chocolates the rest of the crowd will take, and suggests rules.
+const ADV = (() => {
+  const PRIOR_P = [.90, .78, .60, .38, .24, .10], PRIOR_G = { 3: .7, 4: .5, 5: .35 }, K = 10;
+  const PRESETS = [['Stingy', [0, 0, 1, 1, 1, 2, 3]], ['Tight', [0, 0, 1, 1, 2, 2, 4]], ['Standard', [0, 0, 1, 1, 2, 3, 5]], ['Generous', [0, 0, 1, 2, 3, 4, 5]], ['Party', [0, 0, 2, 2, 3, 4, 5]]];
+  const SCALES = [[1.5, 'Brutal'], [1.25, 'Harder'], [1, 'Normal'], [0.85, 'Easier']];
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  function rates(st, scale) {
+    const f = Math.pow(st.swap_scale / scale, .5);   // observed rates belong to the current difficulty
+    const p = PRIOR_P.map((pr, i) => { const r = st.rounds[i] || { reached: 0, correct: 0 }; return clamp((r.correct + pr * K) / (r.reached + K) * f, .01, .98); });
+    const g = {}; [3, 4, 5].forEach(a => { const d = (st.decisions || []).find(x => x.after === a) || { offered: 0, continued: 0 }; g[a] = (d.continued + PRIOR_G[a] * K) / (d.offered + K); });
+    return { p, g };
+  }
+  function playDist(L, pr) {
+    const d = {}, add = (v, x) => { d[v] = (d[v] || 0) + x; }; let alive = 1;
+    for (let r = 1; r <= 6; r++) {
+      add(r > 3 ? 0 : L[r - 1], alive * (1 - pr.p[r - 1])); alive *= pr.p[r - 1];
+      if (r === 6) { add(L[6], alive); break; }
+      if (r >= 3) { const stop = alive * (1 - pr.g[r]); add(L[r], stop); alive -= stop; }
+    }
+    return d;
+  }
+  function bestOf(d, k) {
+    const vals = Object.keys(d).map(Number).sort((a, b) => a - b), lo = Math.floor(k), hi = Math.ceil(k), w = k - lo;
+    let prev = 0, mean = 0, cum = 0; const out = {};
+    vals.forEach(v => { cum += d[v]; const Fk = (1 - w) * Math.pow(cum, lo) + w * Math.pow(cum, hi); out[v] = Fk - prev; prev = Fk; mean += v * out[v]; });
+    return { dist: out, mean };
+  }
+  const playsPer = st => clamp((st.plays_started + 2.2 * 8) / (st.players + 8), 1, 3);
+  function model(st, L, scale) { return bestOf(playDist(L, rates(st, scale)), playsPer(st)); }
+  // how many chocolates the people still to come will take under (L, scale)
+  function project(st, L, scale) {
+    L = L || st.ladder; scale = scale || st.swap_scale;
+    const cur = model(st, st.ladder, st.swap_scale).mean, m = model(st, L, scale);
+    const obs = st.players >= 5 ? st.owed / st.players : null, w = st.players / (st.players + 12);
+    const calib = obs == null || cur <= 0 ? 1 : 1 + w * (clamp(obs / cur, .5, 1.8) - 1);   // learn from reality
+    const remaining = Math.max(st.expected_players - st.players, 0);
+    const perPlayer = m.mean * calib;
+    return { perPlayer, remaining, additional: perPlayer * remaining, dist: m.dist, calib, observed: obs };
+  }
+  function status(st) {
+    const pj = project(st), left = st.candy_left;
+    let k = 'ok';
+    if (left <= 0) k = 'out';
+    else if (pj.remaining > 0 && pj.additional > left * 1.05) k = 'hot';
+    else if (pj.remaining > 0 && st.players >= Math.max(5, st.expected_players * .3) && pj.additional < left * .55) k = 'cold';
+    return Object.assign({ k, left }, pj);
+  }
+  const dist = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0);
+  const presetIx = L => { let bi = 0, bd = 1e9; PRESETS.forEach(([, P], i) => { const d = dist(P, L); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const scaleIx = s => { let bi = 0, bd = 1e9; SCALES.forEach(([v], i) => { const d = Math.abs(v - s); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  function suggest(st) {
+    const left = st.candy_left, target = Math.max(left * .85, 0), pi0 = presetIx(st.ladder), si0 = scaleIx(st.swap_scale);
+    let best = null;
+    PRESETS.forEach(([name, L], pi) => SCALES.forEach(([sc, sname], si) => {
+      const pj = project(st, L, sc), same = dist(L, st.ladder) === 0 && sc === st.swap_scale;
+      const cost = Math.abs(pj.additional - target) / Math.max(target, 3) + .1 * (Math.abs(pi - pi0) + Math.abs(si - si0)) + (same ? .02 : 0) + Math.max(pj.additional - left * .95, 0) / Math.max(left, 3) * 1.5;   // running out is the worse mistake
+      if (!best || cost < best.cost) best = { cost, name, L, scale: sc, sname, pj, same };
+    }));
+    return best;
+  }
+  const ladderTxt = L => [2, 3, 4, 5, 6].map(r => `${r}→${L[r]}`).join(' · ');
+  return { PRESETS, SCALES, project, status, suggest, ladderTxt, model, playsPer };
+})();
+
 function deskPw() { try { return sessionStorage.getItem('ss_pw'); } catch (e) { return null; } }
 function desk() {
   if (!deskPw()) return deskLogin();
@@ -873,16 +1002,17 @@ ACT.login = async () => {
 function deskLogout() { try { sessionStorage.removeItem('ss_pw'); } catch (e) {} stopAll(); deskLogin('Session ended. Enter the password again.'); }
 
 function deskMain() {
-  S.dq = '';
+  S.dq = ''; S.dtab = 'give'; S.draft = null; S.dirty = false; S.stats = null; S.modal = false;
   render(shell(`
     <div><div style="display:flex;justify-content:space-between;align-items:center"><h2 class="h t-desk">Chocolate desk</h2><span class="live"><i></i>Live</span></div>
-      <div class="owedline" id="tot"></div>
+      <div class="dtabs"><button class="on" data-act="dtab" data-t="give">Give</button><button data-act="dtab" data-t="state" id="tabstate">Game state</button></div>
+      <div id="gvhead"><div class="owedline" id="tot"></div>
       <label class="lbl" for="q" style="margin-top:14px">Check a claim</label>
-      <input class="inp search" id="q" type="text" placeholder="Name or claim code" autocomplete="off" autocapitalize="off" spellcheck="false" data-input="dq"></div>
+      <input class="inp search" id="q" type="text" placeholder="Name or claim code" autocomplete="off" autocapitalize="off" spellcheck="false" data-input="dq"></div></div>
     <div class="dlist" id="dbody" style="margin-top:2px"></div>
     <div id="dfoot"></div>`, { fixed: true }));
   deskRefresh();
-  watch(deskRefresh, 4000);
+  watch(deskTick, 4000);
 }
 let dqT = 0;
 ACT.dq = el => { S.dq = el.value; clearTimeout(dqT); dqT = setTimeout(deskRefresh, 220); };
@@ -890,7 +1020,16 @@ ACT.dback = () => { const q = document.getElementById('q'); q.value = ''; S.dq =
 ACT.dopen = el => { const q = document.getElementById('q'); q.value = el.dataset.code; S.dq = q.value; deskRefresh(); };
 
 let dBusy = false;
+async function deskTick() { await deskRefresh(); await deskReview(); }
+ACT.dtab = el => {
+  S.dtab = el.dataset.t;
+  document.querySelectorAll('.dtabs button').forEach(b => b.classList.toggle('on', b === el));
+  document.getElementById('gvhead').style.display = S.dtab === 'give' ? '' : 'none';
+  const body = document.getElementById('dbody'), foot = document.getElementById('dfoot'); body.dataset.h = ''; foot.dataset.h = ''; body.innerHTML = ''; foot.innerHTML = '';
+  deskRefresh();
+};
 async function deskRefresh() {
+  if (S.dtab === 'state') return stateRefresh();
   if (dBusy) return; dBusy = true;
   const body = document.getElementById('dbody'), foot = document.getElementById('dfoot'), tot = document.getElementById('tot');
   if (!body) { dBusy = false; return; }
@@ -902,8 +1041,7 @@ async function deskRefresh() {
       const n = list.reduce((a, r) => a + r.owed, 0);
       tot.style.display = ''; tot.textContent = `${plural(n, 'chocolate')} to give`;
       const on = !!st.jackpot_enabled;
-      f = `<div class="kill"><div><b>Jackpot prize</b><span>${on ? 'Rare 18-chocolate win is ON' : 'OFF. The most anyone can win is 9'}</span></div><button class="tog ${on ? 'on' : 'off'}" data-act="jackpot" data-on="${on ? 1 : 0}">${on ? 'ON' : 'OFF'}</button></div>
-        <button class="btn out" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="export">Export student CSV</button>`;
+      f = `<button class="btn out" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="export">Export student CSV</button>`;
       html = list.length ? list.map(r => `<div class="drow"><div class="who"><b>${esc(r.name)}</b><span>${esc(r.claim_code)} · won ${tShort(r.latest_win_at)}</span></div><button class="give" data-act="give" data-code="${esc(r.claim_code)}" data-qty="${r.owed}">Give ${r.owed}</button></div>`).join('') : '<div class="empty">Nobody is owed a chocolate right now.</div>';
     } else {
       const res = await rpc('host_lookup', { _pw: pw, _query: q });
@@ -933,6 +1071,108 @@ async function deskRefresh() {
   }
   dBusy = false;
 }
+/* ---------------- game state tab + re-calibration ---------------- */
+const f1 = x => (Math.round(x * 10) / 10).toString(), f2 = x => (Math.round(x * 100) / 100).toString();
+const draftFrom = st => ({ ladder: st.ladder.slice(), swap_scale: Number(st.swap_scale), candy_budget: st.candy_budget, expected_players: st.expected_players, review_every: st.review_every });
+const SC_NAME = v => (ADV.SCALES.find(([x]) => x === Number(v)) || [0, 'Custom'])[1];
+function stWith(d) { return Object.assign({}, S.stats, { candy_budget: d.candy_budget, candy_left: Math.max(d.candy_budget - S.stats.owed, 0), expected_players: d.expected_players }); }
+function advice(st) {
+  const s = ADV.status(st), n = Math.round(s.additional);
+  const burn = st.players ? `${f2(st.owed / st.players)} per player so far` : 'no players yet';
+  return { s, burn, text: {
+    ok: `On track. The ${s.remaining} players still to come should take about <b>${n}</b>, and you have <b>${st.candy_left}</b> left.`,
+    hot: `Running hot. The ${s.remaining} players still to come will likely take about <b>${n}</b>, but only <b>${st.candy_left}</b> are left.`,
+    cold: `Too strict. The ${s.remaining} players still to come will likely take only about <b>${n}</b>, which leaves roughly <b>${Math.max(st.candy_left - n, 0)}</b> unused.`,
+    out: 'The bag is empty. Winners get points only until you add more.' }[s.k] };
+}
+function diffTable(from, to) {
+  const rows = [2, 3, 4, 5, 6].map(r => `<span>${r} rounds cleared</span><span>${from.ladder[r]}</span><span class="${from.ladder[r] !== to.ladder[r] ? 'ch' : ''}">${to.ladder[r]}</span>`);
+  rows.push(`<span>Difficulty</span><span>${SC_NAME(from.swap_scale)}</span><span class="${Number(from.swap_scale) !== Number(to.swap_scale) ? 'ch' : ''}">${SC_NAME(to.swap_scale)}</span>`);
+  if (from.candy_budget !== to.candy_budget) rows.push(`<span>Bag size</span><span>${from.candy_budget}</span><span class="ch">${to.candy_budget}</span>`);
+  if (from.expected_players !== to.expected_players) rows.push(`<span>Expected players</span><span>${from.expected_players}</span><span class="ch">${to.expected_players}</span>`);
+  return `<div class="diff"><span class="h"></span><span class="h">NOW</span><span class="h">NEW</span>${rows.join('')}</div>`;
+}
+function openModal(html) {
+  closeModal(); S.modal = true;
+  const ph = app.querySelector('.phone'); if (!ph) return;
+  ph.insertAdjacentHTML('beforeend', `<div class="modal" id="dmodal"><div class="mcard">${html}</div></div>`);
+}
+function closeModal() { const m = document.getElementById('dmodal'); if (m) m.remove(); S.modal = false; }
+ACT.mclose = () => closeModal();
+function previewModal(to, title) {
+  const st = S.stats, from = draftFrom(st), pjNow = ADV.project(stWith(from)), pjNew = ADV.project(stWith(to), to.ladder, to.swap_scale), left = Math.max(to.candy_budget - st.owed, 0);
+  S.pending = to;
+  openModal(`<h2 class="h" style="color:var(--gold)">${title || 'Preview'}</h2>${diffTable(from, to)}
+    <p>Expected for the rest of the night: <b>${Math.round(pjNow.additional)}</b> → <b>${Math.round(pjNew.additional)}</b> chocolates, with <b>${left}</b> left.</p>
+    <button class="btn gold" data-act="maccept" style="margin-top:12px">Accept</button><button class="btn out" data-act="mback" style="margin-top:10px">Back</button>`);
+}
+ACT.mback = () => { closeModal(); if (S.dtab === 'state') renderState(true); };
+ACT.maccept = async el => {
+  const d = S.pending; if (!d) return; el.disabled = true;
+  try {
+    await rpc('host_set_rules', { _pw: deskPw(), _ladder: d.ladder, _swap_scale: d.swap_scale, _budget: d.candy_budget, _expected: d.expected_players, _review_every: d.review_every });
+    toast('New rules are live'); S.dirty = false; S.pending = null; closeModal(); await stateRefresh(true); S.stats = await rpc('host_game_stats', { _pw: deskPw() });
+  } catch (e) { if (/password/i.test(e.message)) return deskLogout(); el.disabled = false; toast('Could not save. Try again.'); }
+};
+function sugDraft(sg) { const d = draftFrom(S.stats); d.ladder = sg.L.slice(); d.swap_scale = sg.scale; return d; }
+async function deskReview() {
+  if (S.modal || !deskPw()) return;
+  let st; try { st = await rpc('host_game_stats', { _pw: deskPw() }); } catch (e) { if (/password/i.test(e.message)) deskLogout(); return; }
+  S.stats = st;
+  const dot = document.getElementById('tabstate');
+  if (st.owed - st.last_review_owed < st.review_every || st.players < 5) { if (dot) dot.querySelector('.dot')?.remove(); return; }
+  const a = advice(st);
+  if (a.s.k === 'ok' || a.s.k === 'out') { try { await rpc('host_snooze_review', { _pw: deskPw() }); } catch (e) {} return; }   // fine as it is: check again after the next batch
+  const sg = ADV.suggest(st);
+  S.sug = sg;
+  openModal(`<h2 class="h" style="color:${a.s.k === 'hot' ? '#FF8A8A' : 'var(--sky)'}">${a.s.k === 'hot' ? 'Heads up: running hot' : "Hey, you're being too strict"}</h2>
+    <p>${a.text}</p><p>Burn rate: <b>${a.burn}</b>.</p>
+    <p>Suggested: <b>${sg.name}</b> payouts, <b>${sg.sname}</b> difficulty. That lands near <b>${Math.round(sg.pj.additional)}</b> more.${sg.pj.additional > st.candy_left * 1.05 ? ' Even that is more than you have left, so think about more candy.' : ''}</p>
+    <button class="btn gold" data-act="mshow" style="margin-top:12px">Show me</button><button class="btn out" data-act="msnooze" style="margin-top:10px">Not now</button>`);
+}
+ACT.mshow = () => { previewModal(sugDraft(S.sug), 'Suggested change'); };
+ACT.msnooze = async () => { closeModal(); try { await rpc('host_snooze_review', { _pw: deskPw() }); } catch (e) {} };
+
+async function stateRefresh(force) {
+  const body = document.getElementById('dbody'); if (!body || S.dtab !== 'state') return;
+  if (S.dirty && !force) return;
+  try { S.stats = await rpc('host_game_stats', { _pw: deskPw() }); } catch (e) { if (/password/i.test(e.message)) deskLogout(); return; }
+  if (!S.dirty) S.draft = draftFrom(S.stats);
+  renderState();
+}
+function renderState(force) {
+  const body = document.getElementById('dbody'), st = S.stats, d = S.draft; if (!body || !st || !d || S.dtab !== 'state') return;
+  const a = advice(st), s = a.s, pj = ADV.project(stWith(d), d.ladder, d.swap_scale), dLeft = Math.max(d.candy_budget - st.owed, 0);
+  const pill = { ok: 'ON TRACK', hot: 'RUNNING HOT', cold: 'TOO STRICT', out: 'BAG EMPTY' }[s.k];
+  const pct = st.candy_budget ? Math.round(st.candy_left / st.candy_budget * 100) : 0;
+  const rr = st.rounds.map((r, i) => `<div class="rr"><span>Round ${i + 1}</span><div class="gbar"><i style="width:${r.reached ? Math.round(r.correct / r.reached * 100) : 0}%"></i></div><span>${r.reached ? Math.round(r.correct / r.reached * 100) + '%' : '–'} of ${r.reached}</span></div>`).join('');
+  const lad = [2, 3, 4, 5, 6].map(r => {
+    const lo = d.ladder[r - 1], hi = r === 6 ? 5 : d.ladder[r + 1];
+    return `<div class="lv"><span>${r} rounds cleared</span><button class="st" data-act="lvl" data-r="${r}" data-d="-1" ${d.ladder[r] <= lo ? 'disabled' : ''}>−</button><b>${d.ladder[r]}</b><button class="st" data-act="lvl" data-r="${r}" data-d="1" ${d.ladder[r] >= hi ? 'disabled' : ''}>+</button></div>`;
+  }).join('');
+  const step = (label, k, delta, min, max, sub) => `<div class="lv"><span>${label}${sub ? `<br><small style="color:var(--txt)">${sub}</small>` : ''}</span><button class="st" data-act="num" data-k="${k}" data-d="${-delta}" ${d[k] <= min ? 'disabled' : ''}>−</button><b style="min-width:44px">${d[k]}</b><button class="st" data-act="num" data-k="${k}" data-d="${delta}" ${d[k] >= max ? 'disabled' : ''}>+</button></div>`;
+  const on = !!st.jackpot_enabled, html = `<div class="gs">
+    <div class="gcard"><span class="gpill ${s.k}">${pill}</span><p class="gp" style="margin-top:10px">${a.text}</p>
+      <div class="gbar"><i style="width:${pct}%"></i></div><p class="gp"><b>${st.candy_left}</b> of ${st.candy_budget} left · burn rate <b>${a.burn}</b></p>
+      ${s.k === 'hot' || s.k === 'cold' ? '<button class="btn gold" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="sugg">See suggested fix</button>' : '<button class="btn out" style="margin-top:10px;height:42px;line-height:38px;font-size:14px" data-act="sugg">Suggest best settings anyway</button>'}</div>
+    <div class="gcard"><div class="gnums"><div><b>${st.players}</b><span>players</span></div><div><b>${st.plays}</b><span>plays done</span></div><div><b>${st.owed}</b><span>chocolates out (${st.given} handed over)</span></div></div></div>
+    <div class="gcard"><h3>How often people find it</h3>${rr}</div>
+    <div class="gcard"><h3>Levers</h3><p class="gp" style="margin-top:0">Chocolates paid for the best play, by rounds cleared</p>${lad}
+      <p class="gp" style="margin-top:12px">Difficulty (swaps per round)</p><div class="seg">${ADV.SCALES.map(([v, n]) => `<button data-act="scl" data-v="${v}" class="${Number(d.swap_scale) === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div style="margin-top:6px">${step('Bag size', 'candy_budget', 5, 0, 1000, 'pieces in total')}${step('Players expected', 'expected_players', 5, 1, 1000)}${step('Review every', 'review_every', 2, 1, 100, 'chocolates handed out')}</div>
+      <p class="gp" style="margin-top:12px">With these: about <b>${Math.round(pj.additional)}</b> more chocolates for the ${pj.remaining} still to come, <b>${dLeft}</b> left.</p>
+      <button class="btn gold" style="margin-top:10px;height:46px;line-height:42px;font-size:15px" data-act="prev" ${S.dirty ? '' : 'disabled'}>Preview &amp; apply</button>
+      ${S.dirty ? '<button class="btn out" style="margin-top:8px;height:40px;line-height:36px;font-size:14px" data-act="dreset">Reset changes</button>' : ''}</div>
+    <div class="kill"><div><b>Jackpot prize</b><span>${on ? 'Rare 10-chocolate win is ON' : 'OFF. The most anyone can win is 5'}</span></div><button class="tog ${on ? 'on' : 'off'}" data-act="jackpot" data-on="${on ? 1 : 0}">${on ? 'ON' : 'OFF'}</button></div></div>`;
+  if (force || body.dataset.h !== html) { const sc = body.scrollTop; body.dataset.h = html; body.innerHTML = html; body.scrollTop = sc; }
+}
+ACT.lvl = el => { const r = +el.dataset.r; S.draft.ladder[r] += +el.dataset.d; S.dirty = true; renderState(); };
+ACT.num = el => { const k = el.dataset.k; S.draft[k] += +el.dataset.d; S.dirty = true; renderState(); };
+ACT.scl = el => { S.draft.swap_scale = +el.dataset.v; S.dirty = true; renderState(); };
+ACT.dreset = () => { S.dirty = false; S.draft = draftFrom(S.stats); renderState(); };
+ACT.sugg = () => { const sg = ADV.suggest(S.stats); S.sug = sg; previewModal(sugDraft(sg), 'Suggested change'); };
+ACT.prev = () => previewModal(S.draft, 'Apply these changes?');
+
 const csvCell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 ACT.export = async el => {
   el.disabled = true;
@@ -948,13 +1188,19 @@ ACT.export = async el => {
   } catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Export failed. Try again.'); }
   el.disabled = false;
 };
+ACT.bag = async el => {
+  const v = prompt('How many pieces are in the bag in total?', el.dataset.n); if (v === null) return;
+  const n = parseInt(v, 10); if (!(n >= 0 && n <= 1000)) return toast('Enter a number from 0 to 1000');
+  try { await rpc('host_set_candy', { _pw: deskPw(), _total: n }); toast('Bag set to ' + n); document.getElementById('dfoot').dataset.h = ''; deskRefresh(); }
+  catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Could not change that. Try again.'); }
+};
 ACT.jackpot = async el => {
   const turnOn = el.dataset.on !== '1';
-  if (turnOn && !confirm('Turn the rare 18-chocolate jackpot back ON?')) return;
+  if (turnOn && !confirm('Turn the rare 10-chocolate jackpot back ON?')) return;
   el.disabled = true;
   try { await rpc('host_set_jackpot', { _pw: deskPw(), _enabled: turnOn }); toast(turnOn ? 'Jackpot is ON' : 'Jackpot is OFF'); }
   catch (e) { if (/password/i.test(e.message)) return deskLogout(); toast('Could not change that. Try again.'); }
-  document.getElementById('dfoot').dataset.h = ''; deskRefresh();
+  document.getElementById('dfoot').dataset.h = ''; S.dtab === 'state' ? stateRefresh(true) : deskRefresh();
 };
 ACT.give = async (el, ev) => {
   if (ev) ev.stopPropagation();

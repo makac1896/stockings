@@ -51,27 +51,32 @@ The anon key is meant to be public. Everything it can do is limited by the datab
   truncate gives, rounds, attempts, events, players restart identity cascade;
   ```
 
-## Rules (all in `schema.sql`, top of the file)
+## Rules (defaults live in `schema.sql`; the desk can change the levers live)
 
-- **3 plays per phone.** Each play is up to 6 rounds. A wrong pick ends the play. Rounds 1–3 are normal; rounds 4–6 are bonus rounds with a faster shuffle and a pick timer (time up = a random guess). **Round 6 is the funnel:** 45 swaps (50% more than before), the fastest speed, a 2.5 s pick timer, and decoy chocolate flashes over wrong stockings mid-shuffle.
-- **Chocolates banked by rounds cleared in a play:** 0–1 → 0, **2 → 1**, 3 → 2, 4 → 4, 5 → 8, 6 → 9.
-- After round 3, 4 and 5 the player chooses **cash out** or **double it** (go for the next round). A miss in a bonus round **loses everything banked in that play** (4 can become 0, or 8).
-- **Chocolates do not add up across plays.** A player is owed their single BEST play. A later play only matters if it beats the earlier one (the desk gives just the difference). Cap 9.
-- **Floor 1:** a player who finishes all 3 plays with nothing gets 1 for taking part.
-- **Points** (leaderboard only, never chocolates): base 100/200/300/500/800/1500 per round × a **streak multiplier** (×1, ×1.5, ×2 … up to ×4). The streak carries across plays and resets on a miss. The streak is animated on the player's phone and broadcast to the live feed.
-- **Points gamble:** once per play, at a random point after round 1 or 2, the player may double that play's points on the next round, or lose them.
-- **Jackpot (hidden):** a player who clears all 6 rounds has a 1 in 10,000 chance of **18** chocolates instead of 9. **Turn it off from the chocolate desk** ("Jackpot prize" switch) if candy runs low. When off, 9 is the most anyone can win.
-- Leaderboard = total points across all plays.
+- **3 plays per phone**, shown as 3 hearts. Each play is up to 6 rounds. A wrong pick ends the play. Rounds 1–3 are normal; rounds 4–6 are bonus rounds with a faster shuffle and a pick timer (time up = a random guess). **Round 6 is the funnel:** 45 swaps, fastest speed, a 2.5 s pick timer and decoy chocolate flashes.
+- **Chocolates for one play, by rounds cleared:** 0–1 → 0, **2 → 1**, 3 → 1, 4 → 2, 5 → 3, 6 → 5. After round 3, 4 and 5 the player picks **cash out** or **double it**. A miss in a bonus round loses everything banked in that play.
+- **Chocolates never add up across plays.** A player is owed their single best play (max 5). A later play only matters if it beats the earlier one, and the desk gives just the difference. No participation chocolate.
+- **The bag is a hard limit** (default 45 pieces, set on the desk). Once the bag is empty, wins still score points but pay no chocolate. The board shows a live "treats left" bar that gets more urgent as the bag drains.
+- **Points** (leaderboard only): base 100/200/300/500/800/1500 per round × a **streak multiplier** (×1 up to ×4, carries across plays, resets on a miss). **Points gamble:** once per play, at a random point, the player may double that play's points on the next round, or lose them.
+- **Jackpot (hidden):** a player who clears all 6 rounds has a 1 in 10,000 chance of **10** chocolates instead of 5. Switch it off in the desk's Game state tab. The bag limit still applies.
 
-To change numbers, edit the `cfg_*` functions at the top of `schema.sql` (counts, points, ladder, cap, jackpot odds, gamble chance) and run the file again. Speeds, peek time and pick timers are in the `CONFIG` block of `index.html`.
+### Re-calibrating during the night (desk, "Game state" tab)
 
-`node tests/sim.js` simulates how many chocolates people end up with (it prints the shape and the total candy you would need). Its per-round success rates are guesses about people. Run it with your own numbers.
+The desk learns from what actually happens: how often people find the chocolate in each round and how many go for the double. From that it projects how many more chocolates the rest of the crowd will take and compares it to what is left in the bag.
+
+- Every N chocolates handed out (default 8, changeable) the desk checks the pace. If you are **running hot** (will run out) or **too strict** (will have lots left over) a pop-up shows the burn rate and a suggested fix. **Show me** previews the old and new payouts and difficulty, **Accept** applies them, **Not now** waits for the next batch. If you are on track it stays quiet.
+- The **Game state** tab shows the same numbers any time, plus the levers: payout per rounds cleared, difficulty (swaps per round), bag size, expected players and review cadence. **Suggest** fills in a recommendation; **Preview & apply** always shows the change before it goes live.
+- The projection is an estimate that gets better as more people play. It is only advice; nothing changes without your tap.
+
+To change the starting numbers, edit the defaults at the top of `schema.sql` and run it again. Speeds, peek time and pick timers are in the `CONFIG` block of `index.html`.
+
+`node tests/sim.js` simulates how many chocolates people end up with under the default rules. Its per-round success rates are guesses about people.
 
 ## Chocolate desk
 
 - **Who is owed** lists everyone with chocolate to give. Tap **Give N** and they disappear. Updates live.
-- **Check a claim**: type a name or the 3-digit claim code. If they are owed nothing you get the red **ALREADY CLAIMED** card with the time you gave it. A reused screenshot shows up here.
-- **Jackpot prize** switch (see above).
+- **Give tab. Check a claim**: type a name or the 3-digit claim code. If they are owed nothing you get the red **ALREADY CLAIMED** card with the time you gave it. A reused screenshot shows up here.
+- **Game state** tab: pace, bag, levers, jackpot switch (see above).
 - **Export student CSV** downloads `student_number, name, claim_code, plays, points, chocolates_earned, chocolates_given, joined_at` for every player.
 
 ## Student numbers and privacy
